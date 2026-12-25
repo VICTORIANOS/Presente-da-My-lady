@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f1e6" />
+  <title>♡</title>
+  <style>
+    /* =====================================================================
+       PALETA & TIPOGRAFIA (Urban-Sketch / Aquarela em Papel Algodão)
+       ===================================================================== */
+    :root {
+      --paper: #f6f1e6;
+      --paper-warm: #f3ede0;
+      --paper-cream: #fffdf8;
+      --heart-cream: #fbf6ee;
+      --ink: #3a2a24;
+      --ink-deep: #2a201c;
+      --ink-soft: #59433a;
+      --crimson: #8c263c;
+      --crimson-dark: #6b1b2d;
+      --crimson-soft: #a33b4c;
+      --blush: #e3bfc4;
+      --blush-deep: #c9838f;
+      --qr-pink: #b0305e;
+      --qr-finder: #8f2249;
+      --gold: #c6a05d;
+      --gold-light: #cfb076;
+      --gold-dark: #9c793e;
+      --sage: #7f9878;
+      --sage-soft: #9db08c;
+      --sky-wash: #c7dce6;
+      --serif: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--paper-warm);
+      color: var(--ink);
+      font-family: var(--serif);
+    }
+
+    .viewport-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #e9e2d4;
+      overflow: hidden;
+    }
+
+    .page-canvas {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 480px;
+      background-color: var(--paper);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+      padding:
+        calc(env(safe-area-inset-top, 0px) + clamp(8px, 1.4dvh, 14px))
+        calc(env(safe-area-inset-right, 0px) + clamp(12px, 3.6vw, 20px))
+        calc(env(safe-area-inset-bottom, 0px) + clamp(10px, 1.8dvh, 18px))
+        calc(env(safe-area-inset-left, 0px) + clamp(12px, 3.6vw, 20px));
+    }
+
+    @media (min-width: 520px) and (min-height: 680px) {
+      .page-canvas {
+        height: min(94dvh, 860px);
+        border-radius: 16px;
+        box-shadow:
+          0 22px 54px rgba(58, 42, 36, 0.16),
+          0 4px 14px rgba(58, 42, 36, 0.08),
+          inset 0 0 0 1px rgba(58, 42, 36, 0.08);
+      }
+    }
+
+    /* Canvas procedural de papel prensado a frio + manchas molhado-no-molhado */
+    #wcPaperCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Botão discreto de reiniciar (canto superior direito) */
+    .reset-btn {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 10px);
+      right: calc(env(safe-area-inset-right, 0px) + 10px);
+      z-index: 95;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px dashed rgba(58, 42, 36, 0.3);
+      background: rgba(255, 253, 248, 0.72);
+      color: var(--ink-soft);
+      opacity: 0.6;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 220ms ease, transform 280ms ease;
+    }
+    .reset-btn:hover, .reset-btn:focus-visible {
+      opacity: 0.96;
+      outline: none;
+    }
+    .reset-btn:active {
+      transform: rotate(-160deg) scale(0.92);
+    }
+
+    /* =====================================================================
+       FAIXA SUPERIOR: PRATELEIRA DE LEMBRANÇAS
+       ===================================================================== */
+    .keepsake-shelf {
+      position: relative;
+      z-index: 60;
+      width: 100%;
+      max-width: 344px;
+      height: clamp(80px, 14dvh, 112px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 4vw, 22px);
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .keepsake-slot {
+      position: relative;
+      width: clamp(72px, 20vw, 90px);
+      height: clamp(70px, 12.2dvh, 94px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      opacity: 0;
+      transform: scale(0.74);
+      pointer-events: none;
+      transition: opacity 380ms ease, transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 5px 8px rgba(58, 42, 36, 0.16));
+    }
+
+    .keepsake-slot.is-collected {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .keepsake-slot[data-slot="book"].is-collected { transform: rotate(-6deg) scale(1); }
+    .keepsake-slot[data-slot="bunny"].is-collected { transform: rotate(2deg) scale(1); }
+    .keepsake-slot[data-slot="photos"].is-collected { transform: rotate(4deg) scale(1); }
+    .keepsake-slot.is-collected:active { transform: scale(0.93); }
+
+    .keepsake-slot svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* =====================================================================
+       FAIXA DE INSTRUÇÃO CURTA
+       ===================================================================== */
+    .hint-area {
+      position: relative;
+      z-index: 55;
+      width: 100%;
+      min-height: clamp(26px, 4.2dvh, 36px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      flex-shrink: 0;
+    }
+
+    .hint-text {
+      margin: 0;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(0.96rem, 3.8vw, 1.12rem);
+      color: var(--ink-soft);
+      letter-spacing: 0.01em;
+      transition: opacity 360ms ease, transform 360ms ease;
+      padding: 0 10px;
+    }
+    .hint-text.is-fading {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+
+    /* =====================================================================
+       PALCO DA CAIXA & CAMADAS DE OCLUSÃO RIGOROSA
+       ===================================================================== */
+    .stage {
+      position: relative;
+      z-index: 10;
+      flex: 1 1 auto;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      transition: transform 760ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .page-canvas.state-revealed .stage {
+      transform: translateY(clamp(38px, 7.6dvh, 62px)) scale(0.8);
+    }
+
+    .gift-scene {
+      position: relative;
+      width: clamp(256px, 72vw, 318px);
+      aspect-ratio: 320 / 330;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    #boxWashCanvas {
+      position: absolute;
+      inset: -16%;
+      width: 132%;
+      height: 132%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .layer-box-back {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Câmara de oclusão: oculta tudo ATRÁS da parede frontal até passar a borda */
+    .occlusion-chamber {
+      position: absolute;
+      left: -12%;
+      right: -12%;
+      top: -120%;
+      bottom: 51%;
+      overflow: hidden;
+      z-index: 3;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .occlusion-chamber.is-promoted {
+      z-index: 28;
+      overflow: visible;
+      pointer-events: auto;
+    }
+
+    .box-item {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: clamp(160px, 46vw, 204px);
+      transform: translate(-50%, 108%) scale(0.9);
+      transform-origin: center bottom;
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 8px 14px rgba(58, 42, 36, 0.16));
+    }
+    .box-item.is-peeking { opacity: 1; }
+    .box-item svg { width: 100%; height: auto; display: block; }
+
+    /* =====================================================================
+       MONTINHO DE 3 FOTOS POLAROID (Na caixa & na prateleira)
+       ===================================================================== */
+    .polaroid-bundle {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 196 / 192;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-polaroid {
+      position: absolute;
+      width: 68%;
+      background: var(--paper-cream);
+      border: 1.5px solid var(--ink);
+      border-radius: 3px;
+      padding: 5px 5px 17px 5px;
+      box-shadow:
+        1.5px 3px 0 rgba(58, 42, 36, 0.12),
+        0 6px 12px rgba(58, 42, 36, 0.14);
+      transform-origin: center center;
+    }
+    .keepsake-slot .mini-polaroid {
+      border-width: 1.15px;
+      padding: 2.5px 2.5px 8px 2.5px;
+      border-radius: 2px;
+      box-shadow: 0 2px 5px rgba(58, 42, 36, 0.18);
+    }
+
+    .mini-polaroid.p-back {
+      transform: translate(-18%, -3%) rotate(-10deg);
+      z-index: 1;
+    }
+    .mini-polaroid.p-mid {
+      transform: translate(18%, -1%) rotate(7deg);
+      z-index: 2;
+    }
+    .mini-polaroid.p-top {
+      transform: translate(0%, 5%) rotate(-2deg);
+      z-index: 3;
+    }
+
+    .polaroid-washi {
+      position: absolute;
+      top: -6px;
+      right: 8px;
+      width: 30px;
+      height: 10px;
+      background: rgba(157, 176, 140, 0.72);
+      border: 1px solid rgba(58, 42, 36, 0.32);
+      transform: rotate(10deg);
+      border-radius: 1px;
+      z-index: 4;
+    }
+    .keepsake-slot .polaroid-washi {
+      top: -3px;
+      right: 4px;
+      width: 16px;
+      height: 5px;
+      border-width: 0.7px;
+    }
+
+    .polaroid-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      border: 1px solid rgba(58, 42, 36, 0.55);
+      background: #ebe4d6;
+    }
+    .keepsake-slot .polaroid-img-wrap {
+      border-width: 0.7px;
+    }
+    .polaroid-img-wrap img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      z-index: 2;
+      filter: sepia(0.06) contrast(1.02);
+    }
+    .polaroid-img-wrap img.is-broken {
+      display: none;
+    }
+    .polaroid-img-wrap svg {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .mini-polaroid-cap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 3px;
+      text-align: center;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 8.5px;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 3px;
+      line-height: 1;
+    }
+    .keepsake-slot .mini-polaroid-cap {
+      display: none;
+    }
+
+    /* =====================================================================
+       CARTÃO DE CORAÇÃO COM QR CODE ROSA EM 45°
+       ===================================================================== */
+    .heart-card {
+      position: relative;
+      width: clamp(238px, 68vw, 286px);
+      aspect-ratio: 320 / 306;
+      transform: translateY(112%) scale(0.76);
+      opacity: 0;
+      transform-origin: center bottom;
+      will-change: transform, opacity;
+      pointer-events: none;
+      cursor: pointer;
+    }
+    .occlusion-chamber.is-promoted .heart-card.is-interactive {
+      pointer-events: auto;
+    }
+    .heart-card-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .qr-diamond-holder {
+      position: absolute;
+      left: 50%;
+      top: 55.2%;
+      width: 47%;
+      aspect-ratio: 1 / 1;
+      transform: translate(-50%, -50%) rotate(45deg);
+      background-color: var(--paper-cream);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(143, 34, 73, 0.09);
+    }
+    .qr-diamond-holder canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .heart-caption {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 2px);
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 96vw;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(0.76rem, 3vw, 0.88rem);
+      color: var(--ink-soft);
+      text-align: center;
+      opacity: 0;
+      transition: opacity 600ms ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .heart-caption.is-visible { opacity: 0.92; }
+
+    .heart-card.is-floating {
+      animation: heartBob 4.2s ease-in-out infinite;
+    }
+    @keyframes heartBob {
+      0%, 100% { transform: translateY(var(--card-y, -48px)) rotate(-0.8deg) scale(1); }
+      50% { transform: translateY(calc(var(--card-y, -48px) - 5px)) rotate(0.9deg) scale(1.006); }
+    }
+
+    /* Camadas frontais da caixa */
+    .layer-box-front { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 12; pointer-events: none; }
+    .layer-botanical-front { position: absolute; inset: -10%; width: 120%; height: 120%; z-index: 14; pointer-events: none; }
+    .layer-front-ribbon { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 16; pointer-events: none; transform-origin: center top; will-change: transform, opacity; }
+    .layer-lid { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 20; transform-origin: 50% 42%; will-change: transform, opacity; pointer-events: none; }
+    .layer-bow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 24; overflow: visible; pointer-events: none; will-change: transform, opacity; }
+
+    /* Áreas generosas de toque */
+    .ribbon-hit-target {
+      position: absolute;
+      left: 56%;
+      top: 22%;
+      width: 42%;
+      min-width: 82px;
+      height: 36%;
+      min-height: 82px;
+      z-index: 60;
+      touch-action: none;
+      cursor: grab;
+      border-radius: 999px;
+    }
+    .ribbon-hit-target:active { cursor: grabbing; }
+    .ribbon-hit-target.is-disabled { pointer-events: none; }
+
+    .lid-hit-target {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      top: 22%;
+      height: 36%;
+      z-index: 58;
+      touch-action: none;
+      cursor: grab;
+      pointer-events: none;
+      border-radius: 16px;
+    }
+    .lid-hit-target.is-active { pointer-events: auto; }
+    .lid-hit-target:active { cursor: grabbing; }
+
+    .item-hit-target {
+      position: absolute;
+      left: 14%;
+      right: 14%;
+      top: 10%;
+      height: 46%;
+      min-height: 96px;
+      z-index: 59;
+      touch-action: none;
+      cursor: grab;
+      pointer-events: none;
+      border-radius: 18px;
+    }
+    .item-hit-target.is-active { pointer-events: auto; }
+    .item-hit-target:active { cursor: grabbing; }
+
+    /* Indicadores de toque animados */
+    .cue-indicator {
+      position: absolute;
+      z-index: 52;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 320ms ease;
+    }
+    .cue-indicator.is-visible { opacity: 1; }
+
+    .cue-ribbon {
+      left: 69%;
+      top: 45%;
+      width: 66px;
+      height: 52px;
+      animation: tugRight 1.65s ease-in-out infinite;
+    }
+    @keyframes tugRight {
+      0%, 100% { transform: translate(0, 0) rotate(-4deg); }
+      55% { transform: translate(11px, 3px) rotate(3deg); }
+    }
+
+    .cue-lid {
+      left: 50%;
+      top: 14%;
+      width: 56px;
+      height: 66px;
+      transform: translateX(-50%);
+      animation: liftUp 1.75s ease-in-out infinite;
+    }
+    @keyframes liftUp {
+      0%, 100% { transform: translate(-50%, 6px); }
+      55% { transform: translate(-50%, -10px); }
+    }
+
+    .particles-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 48;
+      overflow: hidden;
+    }
+    .wc-dot {
+      position: absolute;
+      border-radius: 999px;
+      will-change: transform, opacity;
+    }
+
+    /* =====================================================================
+       MENSAGEM FINAL & BOTÃO SPOTIFY
+       ===================================================================== */
+    .reveal-footer {
+      position: relative;
+      z-index: 65;
+      width: 100%;
+      max-width: 392px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(8px, 1.4dvh, 12px);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: opacity 700ms ease, transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+      flex-shrink: 0;
+    }
+    .reveal-footer.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .love-message {
+      margin: 0;
+      padding: clamp(8px, 1.3dvh, 11px) clamp(11px, 3vw, 15px);
+      font-family: var(--serif);
+      font-size: clamp(0.8rem, 3.15vw, 0.92rem);
+      line-height: 1.48;
+      color: var(--ink-deep);
+      background: rgba(255, 253, 248, 0.86);
+      border-radius: 12px;
+      border: 1.2px solid rgba(58, 42, 36, 0.24);
+      box-shadow: 2px 3px 0 rgba(140, 38, 60, 0.08);
+    }
+
+    .spotify-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 22px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(0.88rem, 3.4vw, 0.98rem);
+      color: var(--ink-deep);
+      background: linear-gradient(125deg, rgba(227, 191, 196, 0.72) 0%, rgba(157, 176, 140, 0.62) 100%);
+      border: 1.6px solid var(--ink);
+      box-shadow:
+        2px 2px 0 rgba(58, 42, 36, 0.85),
+        0 6px 14px rgba(58, 42, 36, 0.08);
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+    .spotify-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 rgba(58, 42, 36, 0.85);
+    }
+
+    /* =====================================================================
+       LIGHTBOX (QR Zoom, Livro, Coelhinho & Baralho de 3 Fotos)
+       ===================================================================== */
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(246, 241, 230, 0.96);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms ease;
+    }
+    .lightbox-overlay.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
+      right: calc(env(safe-area-inset-right, 0px) + 14px);
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      border: 1.4px solid var(--ink);
+      background: var(--paper-cream);
+      color: var(--ink);
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .qr-zoom-frame {
+      width: min(74vw, 282px);
+      aspect-ratio: 1 / 1;
+      background: var(--paper-cream);
+      border-radius: 10px;
+      padding: 8px;
+      border: 1.5px solid rgba(176, 48, 94, 0.28);
+      box-shadow: 0 12px 30px rgba(58, 42, 36, 0.14);
+    }
+    .qr-zoom-frame canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+    .keepsake-zoom-frame {
+      width: min(74vw, 268px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 12px 24px rgba(58, 42, 36, 0.16));
+    }
+    .keepsake-zoom-frame svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Baralho interativo de 3 Polaroids dentro do Lightbox */
+    .photo-deck-stage {
+      position: relative;
+      width: min(78vw, 288px);
+      aspect-ratio: 1 / 1.18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+    .deck-card {
+      position: absolute;
+      width: 88%;
+      background: var(--paper-cream);
+      border: 1.7px solid var(--ink);
+      border-radius: 4px;
+      padding: 10px 10px 38px 10px;
+      box-shadow: 0 12px 26px rgba(58, 42, 36, 0.18);
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+    }
+    .deck-card .polaroid-washi {
+      width: 48px;
+      height: 14px;
+      top: -8px;
+      right: 14px;
+    }
+    .deck-card-caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 9px;
+      text-align: center;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 0.96rem;
+      color: var(--ink-soft);
+    }
+    .deck-card[data-pos="0"] {
+      z-index: 3;
+      transform: translate(0, 0) rotate(-1.5deg) scale(1);
+    }
+    .deck-card[data-pos="1"] {
+      z-index: 2;
+      transform: translate(18px, 10px) rotate(6.5deg) scale(0.95);
+    }
+    .deck-card[data-pos="2"] {
+      z-index: 1;
+      transform: translate(-18px, 14px) rotate(-8.5deg) scale(0.92);
+    }
+
+    .lightbox-hint {
+      font-style: italic;
+      font-size: 0.92rem;
+      color: var(--ink-soft);
+      margin: 0;
+      text-align: center;
+    }
+
+    .upload-photos-btn {
+      margin-top: 2px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px dashed rgba(58, 42, 36, 0.38);
+      background: rgba(255, 253, 248, 0.78);
+      color: var(--ink-soft);
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .upload-photos-btn:active {
+      transform: scale(0.96);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cue-ribbon, .cue-lid, .heart-card.is-floating { animation: none !important; }
+      .page-canvas.state-revealed .stage, .reveal-footer, .deck-card { transition-duration: 200ms; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Filtros SVG de aquarela & padrões de hachura fina à caneta nanquim -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="wcEdge" x="-12%" y="-12%" width="124%" height="124%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="7" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <pattern id="hatchDark" width="6" height="6" patternTransform="rotate(38)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#3a2a24" stroke-width="0.9" opacity="0.52" />
+      </pattern>
+      <pattern id="hatchCross" width="7" height="7" patternTransform="rotate(-42)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="7" stroke="#3a2a24" stroke-width="0.65" opacity="0.32" />
+        <line x1="0" y1="0" x2="7" y2="0" stroke="#3a2a24" stroke-width="0.5" opacity="0.2" />
+      </pattern>
+      <pattern id="hatchSoft" width="5" height="5" patternTransform="rotate(48)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="5" stroke="#3a2a24" stroke-width="0.65" opacity="0.26" />
+      </pattern>
+      <pattern id="ginghamDress" width="8" height="8" patternUnits="userSpaceOnUse">
+        <rect width="8" height="8" fill="#dfe8db" />
+        <rect width="4" height="8" fill="#9db08c" opacity="0.45" />
+        <rect width="8" height="4" fill="#9db08c" opacity="0.45" />
+      </pattern>
+    </defs>
+  </svg>
+
+  <div class="viewport-shell">
+    <main class="page-canvas" id="pageCanvas">
+      <!-- Papel algodão prensado a frio + manchas suaves -->
+      <canvas id="wcPaperCanvas" aria-hidden="true"></canvas>
+
+      <!-- Botão discreto de reiniciar -->
+      <button type="button" class="reset-btn" id="resetBtn" aria-label="Recomeçar" title="Recomeçar">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+
+      <!-- Prateleira superior das 3 lembranças retiradas da caixa -->
+      <nav class="keepsake-shelf" id="keepsakeShelf" aria-label="Presentes retirados da caixa">
+        <button type="button" class="keepsake-slot" data-slot="book" id="slotBook" aria-label="Ver livro Jogos Vorazes"></button>
+        <button type="button" class="keepsake-slot" data-slot="bunny" id="slotBunny" aria-label="Ver coelhinho Sylvanian"></button>
+        <button type="button" class="keepsake-slot" data-slot="photos" id="slotPhotos" aria-label="Ver montinho de 3 fotos"></button>
+      </nav>
+
+      <!-- Instrução curta e dinâmica -->
+      <div class="hint-area" aria-live="polite">
+        <p class="hint-text" id="hintText">Puxe a pontinha da fita</p>
+      </div>
+
+      <!-- Palco central da caixa interativa -->
+      <section class="stage" aria-label="Presente de Natal interativo">
+        <div class="gift-scene" id="giftScene">
+          <canvas id="boxWashCanvas" aria-hidden="true"></canvas>
+
+          <!-- CAMADA 1: Parede traseira e interior escuro -->
+          <svg class="layer-box-back" viewBox="0 0 320 330" aria-hidden="true">
+            <path d="M46,162 L274,162 L274,218 L46,218 Z" fill="#3a1e23" />
+            <path d="M46,162 L274,162 L274,218 L46,218 Z" fill="url(#hatchDark)" opacity="0.62" />
+            <path d="M46,162 L62,176 L62,218 L46,218 Z" fill="#281216" opacity="0.65" />
+            <path d="M274,162 L258,176 L258,218 L274,218 Z" fill="#281216" opacity="0.65" />
+            <path d="M40,162 L280,162" stroke="#3a2a24" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M44,163.5 L276,161.2" stroke="#3a2a24" stroke-width="0.9" stroke-linecap="round" opacity="0.65" />
+          </svg>
+
+          <!-- CAMADA 2: Câmara de oclusão -->
+          <div class="occlusion-chamber" id="occlusionChamber">
+            <div class="box-item" id="itemBook" aria-hidden="true"></div>
+            <div class="box-item" id="itemBunny" aria-hidden="true"></div>
+            <div class="box-item" id="itemPhotos" aria-hidden="true"></div>
+
+            <!-- Cartão de Coração com QR Code Rosa em 45° -->
+            <article class="heart-card" id="heartCard" aria-label="Cartão de coração com QR Code rosa em 45 graus">
+              <svg class="heart-card-svg" viewBox="0 0 320 306" aria-hidden="true">
+                <path
+                  d="M160,296 C144,284 62,232 28,176 C2,130 8,54 64,26 C100,8 140,22 160,60 C180,22 220,8 256,26 C312,54 318,130 292,176 C258,232 176,284 160,296 Z"
+                  fill="none"
+                  stroke="#e3bfc4"
+                  stroke-width="13"
+                  opacity="0.56"
+                  filter="url(#wcEdge)"
+                />
+                <path
+                  d="M160,294 C146,282 66,230 32,175 C8,130 14,58 68,30 C102,12 140,26 160,62 C180,26 218,12 252,30 C306,58 312,130 288,175 C254,230 174,282 160,294 Z"
+                  fill="none"
+                  stroke="#c9838f"
+                  stroke-width="5"
+                  opacity="0.38"
+                />
+                <path
+                  d="M160,294 C146,282 66,230 32,175 C8,130 14,58 68,30 C102,12 140,26 160,62 C180,26 218,12 252,30 C306,58 312,130 288,175 C254,230 174,282 160,294 Z"
+                  fill="#fbf6ee"
+                  stroke="#3a2a24"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M159,291 C148,280 68,229 35,174 C12,132 16,60 69,33 C104,15 139,28 160,64 C181,27 216,14 250,32 C304,59 309,131 285,174 C253,229 172,280 161,291"
+                  fill="none"
+                  stroke="#3a2a24"
+                  stroke-width="0.95"
+                  stroke-dasharray="48 4 36 5 64 4"
+                  opacity="0.6"
+                />
+                <circle cx="24" cy="96" r="1.4" fill="#3a2a24" opacity="0.65" />
+                <circle cx="298" cy="112" r="1.3" fill="#3a2a24" opacity="0.6" />
+                <circle cx="282" cy="212" r="1.5" fill="#c9838f" opacity="0.85" />
+                <circle cx="38" cy="218" r="1.3" fill="#c9838f" opacity="0.8" />
+                <path d="M52,48 Q58,42 64,46" fill="none" stroke="#3a2a24" stroke-width="0.9" stroke-linecap="round" opacity="0.55" />
+                <path d="M262,48 Q268,42 272,48" fill="none" stroke="#3a2a24" stroke-width="0.9" stroke-linecap="round" opacity="0.5" />
+              </svg>
+
+              <div class="qr-diamond-holder" id="qrHolder" title="Toque para ampliar">
+                <canvas id="qrCanvas"></canvas>
+              </div>
+              <div class="heart-caption" id="heartCaption">aponte a câmera e dê o play ♡</div>
+            </article>
+          </div>
+
+          <!-- CAMADA 3: Parede frontal da caixa -->
+          <svg class="layer-box-front" viewBox="0 0 320 330" aria-hidden="true">
+            <path d="M47,164 L273,164 L267,294 Q160,300 53,294 Z" fill="#f2e7d5" opacity="0.88" />
+            <path d="M84,164 L96,164 L96,296 L84,296 Z" fill="#e3bfc4" opacity="0.28" />
+            <path d="M224,164 L236,164 L236,296 L224,296 Z" fill="#e3bfc4" opacity="0.28" />
+            <path d="M210,164 L272,164 L268,294 L208,296 Z" fill="url(#hatchSoft)" opacity="0.58" />
+            <path d="M52,254 L268,254 L267,294 Q160,300 53,294 Z" fill="url(#hatchCross)" opacity="0.48" />
+            <path d="M40,163 L280,162" stroke="#3a2a24" stroke-width="2.1" stroke-linecap="round" />
+            <path d="M46,158 L54,300" stroke="#3a2a24" stroke-width="1.9" stroke-linecap="round" />
+            <path d="M274,158 L266,300" stroke="#3a2a24" stroke-width="1.9" stroke-linecap="round" />
+            <path d="M46,294 Q160,301 274,294" stroke="#3a2a24" stroke-width="2" stroke-linecap="round" />
+            <path d="M48,165 L272,164" stroke="#3a2a24" stroke-width="0.95" stroke-dasharray="32 5 58 6 70 4" opacity="0.65" />
+            <path d="M49,166 L55,291" stroke="#3a2a24" stroke-width="0.9" stroke-dasharray="40 7 44 5" opacity="0.55" />
+            <path d="M271,166 L265,291" stroke="#3a2a24" stroke-width="0.9" stroke-dasharray="36 6 52 5" opacity="0.55" />
+            <circle cx="72" cy="274" r="1.2" fill="#3a2a24" opacity="0.55" />
+            <circle cx="244" cy="276" r="1.1" fill="#3a2a24" opacity="0.5" />
+          </svg>
+
+          <!-- Botânica solta -->
+          <svg class="layer-botanical-front" viewBox="0 0 380 390" aria-hidden="true">
+            <path d="M18,262 Q42,272 58,318 Q70,342 98,348" fill="none" stroke="#3a2a24" stroke-width="1.3" stroke-linecap="round" opacity="0.76" />
+            <path d="M36,294 C26,286 30,274 40,278 C46,280 42,290 50,292" fill="none" stroke="#3a2a24" stroke-width="1.1" stroke-linecap="round" opacity="0.7" />
+            <path d="M52,324 C40,320 38,308 48,306 C58,304 60,318 66,320" fill="none" stroke="#3a2a24" stroke-width="1.05" stroke-linecap="round" opacity="0.7" />
+            <circle cx="62" cy="306" r="3.2" fill="#8c263c" stroke="#3a2a24" stroke-width="0.9" />
+            <circle cx="69" cy="312" r="2.6" fill="#6b1b2d" stroke="#3a2a24" stroke-width="0.85" />
+            <circle cx="60" cy="316" r="2.2" fill="#a33b4c" />
+            <path d="M358,286 Q332,292 318,328 Q304,352 276,356" fill="none" stroke="#3a2a24" stroke-width="1.3" stroke-linecap="round" opacity="0.76" />
+            <path d="M336,312 C346,304 344,292 332,294 C324,296 326,306 318,308" fill="none" stroke="#3a2a24" stroke-width="1.1" stroke-linecap="round" opacity="0.7" />
+            <circle cx="312" cy="314" r="3.1" fill="#8c263c" stroke="#3a2a24" stroke-width="0.9" />
+            <circle cx="305" cy="321" r="2.5" fill="#6b1b2d" stroke="#3a2a24" stroke-width="0.85" />
+          </svg>
+
+          <!-- Faixa vertical de fita vinho/crimson -->
+          <svg class="layer-front-ribbon" id="frontRibbon" viewBox="0 0 320 330" aria-hidden="true">
+            <path d="M142,163 L178,163 L176,296 L144,296 Z" fill="#8c263c" opacity="0.92" />
+            <path d="M142,163 L152,163 L151,296 L144,296 Z" fill="#fffdf8" opacity="0.24" />
+            <path d="M142,162 L144,298" stroke="#3a2a24" stroke-width="1.4" stroke-linecap="round" />
+            <path d="M178,162 L176,298" stroke="#3a2a24" stroke-width="1.4" stroke-linecap="round" />
+            <path d="M160,168 L160,290" stroke="#fffdf8" stroke-width="0.75" stroke-dasharray="14 8" opacity="0.32" />
+          </svg>
+
+          <!-- CAMADA 4: Tampa independente -->
+          <svg class="layer-lid" id="lidLayer" viewBox="0 0 320 330" aria-hidden="true">
+            <path d="M32,134 L62,106 Q160,101 258,106 L288,134 Z" fill="#e8d6be" opacity="0.94" />
+            <path d="M38,132 L66,109 Q160,105 220,109" fill="none" stroke="#fffdf8" stroke-width="4" opacity="0.45" stroke-linecap="round" />
+            <path d="M32,134 L288,134 L286,172 Q160,178 34,172 Z" fill="#dec8ae" opacity="0.96" />
+            <path d="M32,134 L288,134 L286,172 Q160,178 34,172 Z" fill="url(#hatchSoft)" opacity="0.28" />
+            <g id="lidRibbonBand">
+              <path d="M140,103 L180,103 L182,134 L138,134 Z" fill="#8c263c" opacity="0.95" />
+              <path d="M138,134 L182,134 L180,174 L140,174 Z" fill="#8c263c" opacity="0.95" />
+              <path d="M140,102 L138,175" stroke="#3a2a24" stroke-width="1.35" />
+              <path d="M180,102 L182,175" stroke="#3a2a24" stroke-width="1.35" />
+            </g>
+            <path d="M27,134 L293,134" stroke="#3a2a24" stroke-width="2" stroke-linecap="round" />
+            <path d="M32,134 L63,105 Q160,100 257,105 L288,134" fill="none" stroke="#3a2a24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M32,131 L34,175" stroke="#3a2a24" stroke-width="1.9" stroke-linecap="round" />
+            <path d="M288,131 L286,175" stroke="#3a2a24" stroke-width="1.9" stroke-linecap="round" />
+            <path d="M29,172 Q160,179 291,172" fill="none" stroke="#3a2a24" stroke-width="2" stroke-linecap="round" />
+          </svg>
+
+          <!-- CAMADA 5: Laço físico e fita desenrolável -->
+          <svg class="layer-bow" id="bowLayer" viewBox="0 0 320 330" aria-hidden="true">
+            <path
+              id="leftTailPath"
+              d="M156,110 C140,132 120,152 106,174 C116,170 124,176 128,184 C142,162 156,138 162,116"
+              fill="#8c263c"
+              stroke="#3a2a24"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            />
+            <path
+              id="leftLoopPath"
+              d="M158,110 C124,64 68,72 80,106 C88,128 128,124 158,112 Z"
+              fill="#a33b4c"
+              stroke="#3a2a24"
+              stroke-width="1.6"
+              stroke-linejoin="round"
+            />
+            <path id="leftLoopHatch" d="M146,108 C118,84 96,86 96,102" fill="none" stroke="#fffdf8" stroke-width="1.1" stroke-linecap="round" opacity="0.45" />
+            <path
+              id="rightLoopPath"
+              d="M162,110 C196,64 252,72 240,106 C232,128 192,124 162,112 Z"
+              fill="#a33b4c"
+              stroke="#3a2a24"
+              stroke-width="1.6"
+              stroke-linejoin="round"
+            />
+            <path id="rightLoopHatch" d="M174,108 C202,84 224,86 224,102" fill="none" stroke="#fffdf8" stroke-width="1.1" stroke-linecap="round" opacity="0.45" />
+            <path id="rightTailOutline" d="M164,110 C190,126 216,142 242,166" fill="none" stroke="#3a2a24" stroke-width="14" stroke-linecap="round" />
+            <path id="rightTailFill" d="M164,110 C190,126 216,142 242,166" fill="none" stroke="#8c263c" stroke-width="10.8" stroke-linecap="round" />
+            <path id="rightTailShine" d="M164,108 C190,124 216,140 242,164" fill="none" stroke="#fffdf8" stroke-width="1.8" stroke-linecap="round" opacity="0.42" />
+            <path
+              id="knotPath"
+              d="M146,102 Q160,96 174,102 Q178,116 172,124 Q160,128 148,124 Q142,116 146,102 Z"
+              fill="#8c263c"
+              stroke="#3a2a24"
+              stroke-width="1.65"
+            />
+            <path id="knotTick" d="M151,106 Q160,103 169,106" fill="none" stroke="#fffdf8" stroke-width="0.9" stroke-linecap="round" opacity="0.4" />
+          </svg>
+
+          <!-- Áreas de toque amplas -->
+          <div class="ribbon-hit-target" id="ribbonHit" role="button" aria-label="Puxe a fita para desfazer o laço"></div>
+          <div class="lid-hit-target" id="lidHit" role="button" aria-label="Arraste a tampa para cima para abrir a caixa"></div>
+          <div class="item-hit-target" id="itemHit" role="button" aria-label="Puxe o presente para fora da caixa"></div>
+
+          <!-- Indicador Etapa 1 -->
+          <div class="cue-indicator cue-ribbon is-visible" id="cueRibbon" aria-hidden="true">
+            <svg viewBox="0 0 72 56" width="66" height="52" fill="none">
+              <path d="M4,22 Q28,16 52,22" stroke="#3a2a24" stroke-width="1.4" stroke-dasharray="4 4" stroke-linecap="round" opacity="0.72" />
+              <path d="M46,16 L54,22 L46,28" stroke="#3a2a24" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.78" />
+              <path d="M22,38 C22,31 28,28 31,32 L35,37 L44,34 C47,33 48,37 45,39 L37,43 L38,49 C38,52 34,53 32,51 L24,44 C22,42 22,40 22,38 Z" fill="#fffdf8" stroke="#3a2a24" stroke-width="1.35" stroke-linejoin="round" />
+            </svg>
+          </div>
+
+          <!-- Indicador Etapas 2 e 3 (seta para cima) -->
+          <div class="cue-indicator cue-lid" id="cueUp" aria-hidden="true">
+            <svg viewBox="0 0 58 68" width="56" height="66" fill="none">
+              <path d="M29,48 Q29,28 29,12" stroke="#3a2a24" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round" opacity="0.75" />
+              <path d="M22,19 L29,10 L36,19" stroke="#3a2a24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.82" />
+              <circle cx="29" cy="52" r="7" fill="#fffdf8" stroke="#3a2a24" stroke-width="1.3" />
+              <circle cx="29" cy="52" r="2.2" fill="#8c263c" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Partículas delicadas -->
+      <div class="particles-layer" id="particlesLayer" aria-hidden="true"></div>
+
+      <!-- Mensagem final exata com <3 clássico e botão Spotify -->
+      <footer class="reveal-footer" id="revealFooter">
+        <p class="love-message">
+          Eu amo dizer &quot;eu te amo&quot; pra você, e amo ainda mais dizer de diversas formas, espero que goste desta também &lt;3
+        </p>
+        <a
+          class="spotify-btn"
+          id="spotifyLink"
+          href="https://open.spotify.com/playlist/6eFQ4g1fDY22ZX8kZwuO0N?si=OlivBoW5Q1aOF75nCy73Fw&amp;utm_source=copy-link&amp;pt=5c4c0ea3a83d9c99f93736521f51cf28&amp;pi=K_MJSrMzSruzL&amp;sci=spotify%3Acard-config%3A4B6s6eV6O1qhKfkWRR5d2R"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+          <span>Ouvir no Spotify</span>
+        </a>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Lightbox unificado (QR Zoom, Livro, Coelhinho & Baralho de 3 Fotos) -->
+  <div class="lightbox-overlay" id="lightboxOverlay" aria-hidden="true">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Fechar">×</button>
+    <div id="lightboxContent"></div>
+    <p class="lightbox-hint" id="lightboxHint"></p>
+    <button type="button" class="upload-photos-btn" id="uploadPhotosBtn" style="display:none;">Usar fotos reais</button>
+    <input type="file" id="realPhotosInput" accept="image/*" multiple style="display:none;" />
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+         CONFIGURAÇÃO RÁPIDA: SUAS 3 FOTOS & LINK DA PLAYLIST
+         Coloque os arquivos JPG na mesma pasta do HTML ou substitua por Data URIs.
+         Se algum arquivo não existir ao abrir sozinho, uma ilustração em aquarela
+         detalhada feita à mão será exibida automaticamente no lugar!
+         ========================================================================= */
+      const CUSTOM_PHOTOS = [
+        { src: 'image_b5ced0.jpg', caption: 'Nós dois ♡' },
+        { src: '28046.jpg', caption: 'Beijinho ♡' },
+        { src: '28033.jpg', caption: 'Nossos Legos ♡' }
+      ];
+
+      const PLAYLIST_URL =
+        'https://open.spotify.com/playlist/6eFQ4g1fDY22ZX8kZwuO0N?si=OlivBoW5Q1aOF75nCy73Fw&utm_source=copy-link&pt=5c4c0ea3a83d9c99f93736521f51cf28&pi=K_MJSrMzSruzL&sci=spotify%3Acard-config%3A4B6s6eV6O1qhKfkWRR5d2R';
+
+      /* =========================================================================
+         1. ILUSTRAÇÕES EM AQUARELA & NANQUIM (Livro, Sylvanian & 3 Fotos)
+         ========================================================================= */
+      function buildBookSVG() {
+        return `
+          <svg viewBox="0 0 180 220" aria-hidden="true">
+            <path d="M142,26 L154,32 L154,196 L142,190 Z" fill="#f3ede0" stroke="#3a2a24" stroke-width="1.4" stroke-linejoin="round" />
+            <line x1="146" y1="30" x2="146" y2="192" stroke="#3a2a24" stroke-width="0.6" opacity="0.45" />
+            <line x1="150" y1="31" x2="150" y2="194" stroke="#3a2a24" stroke-width="0.6" opacity="0.45" />
+            <path d="M26,30 L42,26 L42,190 L26,196 Z" fill="#291f1c" stroke="#3a2a24" stroke-width="1.5" stroke-linejoin="round" />
+            <path d="M40,26 Q92,20 144,26 L144,190 Q92,196 40,190 Z" fill="#352824" stroke="#3a2a24" stroke-width="1.8" stroke-linejoin="round" />
+            <circle cx="92" cy="108" r="44" fill="#8c263c" opacity="0.48" filter="url(#wcEdge)" />
+            <circle cx="92" cy="112" r="32" fill="#c6a05d" opacity="0.34" filter="url(#wcEdge)" />
+            <path d="M43,29 Q92,23 141,29 L141,187 Q92,193 43,187 Z" fill="none" stroke="#c6a05d" stroke-width="0.9" stroke-dasharray="18 4 30 4" opacity="0.6" />
+            <circle cx="92" cy="106" r="32" fill="none" stroke="#cfb076" stroke-width="4.2" />
+            <circle cx="92" cy="106" r="32" fill="none" stroke="#3a2a24" stroke-width="0.9" opacity="0.7" />
+            <circle cx="92" cy="106" r="28" fill="none" stroke="#9c793e" stroke-width="1.1" />
+            <line x1="68" y1="126" x2="116" y2="88" stroke="#cfb076" stroke-width="2" stroke-linecap="round" />
+            <polygon points="118,86 111,87 115,93" fill="#cfb076" />
+            <path d="M84,118 C80,108 70,100 66,86 C76,92 84,94 88,96 C90,88 96,80 104,76 C100,84 98,90 98,96 C106,96 114,98 118,104 C110,106 104,110 100,116 C96,120 90,122 84,118 Z" fill="#cfb076" stroke="#3a2a24" stroke-width="1" stroke-linejoin="round" />
+            <path d="M74,142 Q80,132 84,140 Q92,128 96,140 Q104,132 108,142" fill="none" stroke="#e0cfa7" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
+            <text x="92" y="54" text-anchor="middle" fill="#cfb076" font-family="Georgia, serif" font-size="11" letter-spacing="1.6" font-weight="bold">JOGOS</text>
+            <text x="92" y="67" text-anchor="middle" fill="#e0cfa7" font-family="Georgia, serif" font-size="10.2" letter-spacing="1.5">VORAZES</text>
+          </svg>
+        `;
+      }
+
+      function buildBunnySVG() {
+        return `
+          <svg viewBox="0 0 180 220" aria-hidden="true">
+            <ellipse cx="90" cy="126" rx="58" ry="66" fill="#9db08c" opacity="0.24" filter="url(#wcEdge)" />
+            <ellipse cx="90" cy="176" rx="42" ry="12" fill="#3a2a24" opacity="0.12" filter="url(#wcEdge)" />
+            <path d="M68,84 C58,48 58,20 72,18 C84,16 84,48 84,78 Z" fill="#f5eedf" stroke="#3a2a24" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M70,74 C64,48 64,28 72,26 C79,25 79,48 79,72 Z" fill="#e3bfc4" opacity="0.82" />
+            <path d="M112,84 C122,48 122,20 108,18 C96,16 96,48 96,78 Z" fill="#f5eedf" stroke="#3a2a24" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M110,74 C116,48 116,28 108,26 C101,25 101,48 101,72 Z" fill="#e3bfc4" opacity="0.82" />
+            <ellipse cx="58" cy="138" rx="12" ry="10" transform="rotate(-22 58 138)" fill="#f5eedf" stroke="#3a2a24" stroke-width="1.5" />
+            <ellipse cx="122" cy="138" rx="12" ry="10" transform="rotate(22 122 138)" fill="#f5eedf" stroke="#3a2a24" stroke-width="1.5" />
+            <ellipse cx="74" cy="184" rx="12" ry="8" fill="#f5eedf" stroke="#3a2a24" stroke-width="1.5" />
+            <ellipse cx="106" cy="184" rx="12" ry="8" fill="#f5eedf" stroke="#3a2a24" stroke-width="1.5" />
+            <path d="M62,126 Q90,118 118,126 L130,178 Q90,188 50,178 Z" fill="url(#ginghamDress)" stroke="#3a2a24" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M63,126 Q72,138 80,129 Q90,140 100,129 Q108,138 117,126 Q90,120 63,126 Z" fill="#fffdf8" stroke="#3a2a24" stroke-width="1.2" stroke-linejoin="round" />
+            <path d="M88,133 C82,129 79,137 86,137 Z M92,133 C98,129 101,137 94,137 Z" fill="#c9838f" stroke="#3a2a24" stroke-width="1" />
+            <circle cx="90" cy="135" r="2.2" fill="#8c263c" />
+            <ellipse cx="90" cy="96" rx="38" ry="32" fill="#f5eedf" stroke="#3a2a24" stroke-width="1.8" />
+            <ellipse cx="66" cy="102" rx="7" ry="4.5" fill="#e3bfc4" opacity="0.6" />
+            <ellipse cx="114" cy="102" rx="7" ry="4.5" fill="#e3bfc4" opacity="0.6" />
+            <circle cx="76" cy="94" r="3.6" fill="#3a2a24" />
+            <circle cx="77.2" cy="92.8" r="1.2" fill="#fffdf8" />
+            <circle cx="104" cy="94" r="3.6" fill="#3a2a24" />
+            <circle cx="105.2" cy="92.8" r="1.2" fill="#fffdf8" />
+            <path d="M87.5,101 Q90,99.5 92.5,101 Q90,104 87.5,101 Z" fill="#c9838f" stroke="#3a2a24" stroke-width="0.9" />
+            <path d="M90,103.5 Q86,108 82,106 M90,103.5 Q94,108 98,106" fill="none" stroke="#3a2a24" stroke-width="1.1" stroke-linecap="round" />
+            <path d="M58,98 L66,99 M58,103 L66,102 M122,98 L114,99 M122,103 L114,102" stroke="#3a2a24" stroke-width="0.85" stroke-linecap="round" opacity="0.65" />
+            <circle cx="132" cy="70" r="1.3" fill="#3a2a24" opacity="0.5" />
+            <circle cx="48" cy="112" r="1.2" fill="#c9838f" opacity="0.7" />
+          </svg>
+        `;
+      }
+
+      /* Fallbacks em aquarela & nanquim fiéis às 3 fotos reais */
+      function buildPhotoFallbackSVG(index) {
+        if (index === 0) {
+          // Foto 1: casal no sofá com bonde vermelho aquarelado ao fundo
+          return `
+            <svg viewBox="0 0 180 180" aria-hidden="true">
+              <rect width="180" height="180" fill="#e5d9cb" />
+              <!-- Mural aquarelado suave com bonde vermelho vintage -->
+              <rect x="64" y="6" width="54" height="44" rx="4" fill="#c95b63" opacity="0.48" filter="url(#wcEdge)" />
+              <rect x="70" y="12" width="12" height="14" fill="#f3e6c8" opacity="0.7" />
+              <rect x="85" y="12" width="12" height="14" fill="#f3e6c8" opacity="0.7" />
+              <rect x="100" y="12" width="12" height="14" fill="#f3e6c8" opacity="0.7" />
+              <path d="M18,54 L62,18 M120,22 L166,54" stroke="#8a746a" stroke-width="1.2" opacity="0.35" />
+              <!-- Sofá escuro capitonê -->
+              <path d="M-8,82 Q90,52 188,82 L188,184 L-8,184 Z" fill="#5b504c" opacity="0.88" />
+              <path d="M24,96 Q90,74 156,96" fill="none" stroke="#3a2a24" stroke-width="1" opacity="0.4" />
+              <circle cx="90" cy="84" r="2.2" fill="#3a2a24" opacity="0.4" />
+              <!-- Rapaz (cabelo castanho bagunçado, polo escura, biquinho) -->
+              <path d="M10,180 Q14,132 58,128 Q98,132 104,180 Z" fill="#232630" stroke="#3a2a24" stroke-width="1.4" />
+              <rect x="46" y="114" width="22" height="22" fill="#eed0b8" />
+              <ellipse cx="60" cy="92" rx="26" ry="30" fill="#f0d3bc" stroke="#3a2a24" stroke-width="1.4" />
+              <path d="M34,82 C30,54 52,44 74,52 C88,56 92,72 86,84 C74,70 48,70 34,82 Z" fill="#3e2c26" stroke="#3a2a24" stroke-width="1.2" />
+              <circle cx="49" cy="88" r="2.2" fill="#3a2a24" />
+              <circle cx="69" cy="87" r="2.2" fill="#3a2a24" />
+              <path d="M44,82 L54,83 M64,82 L74,81" stroke="#3a2a24" stroke-width="1.5" stroke-linecap="round" />
+              <ellipse cx="60" cy="105" rx="6.5" ry="4.5" fill="#c97278" stroke="#3a2a24" stroke-width="1" />
+              <!-- Moça (apoiada no ombro dele, cabelos ondulados, óculos finos, sorriso suave) -->
+              <path d="M84,116 C92,86 132,78 164,98 C178,108 182,148 164,174 L92,174 Z" fill="#4f3b31" stroke="#3a2a24" stroke-width="1.2" />
+              <path d="M106,96 C128,90 156,102 158,132" fill="none" stroke="#c7a97e" stroke-width="3" opacity="0.55" />
+              <ellipse cx="122" cy="128" rx="24" ry="26" transform="rotate(-14 122 128)" fill="#f1d6c1" stroke="#3a2a24" stroke-width="1.4" />
+              <!-- Óculos finos -->
+              <circle cx="113" cy="121" r="7.5" fill="rgba(255,255,255,0.22)" stroke="#3a2a24" stroke-width="1.2" />
+              <circle cx="117" cy="137" r="7.5" fill="rgba(255,255,255,0.22)" stroke="#3a2a24" stroke-width="1.2" />
+              <path d="M128,125 Q134,132 129,140" fill="none" stroke="#c06c72" stroke-width="1.6" stroke-linecap="round" />
+              <!-- Cantinho do celular -->
+              <rect x="128" y="150" width="38" height="24" rx="4" transform="rotate(-24 128 150)" fill="#2b2726" stroke="#3a2a24" stroke-width="1" />
+            </svg>
+          `;
+        }
+        if (index === 1) {
+          // Foto 2: close-up beijinho na bochecha
+          return `
+            <svg viewBox="0 0 180 180" aria-hidden="true">
+              <rect width="180" height="180" fill="#efe7d6" />
+              <!-- Teto suave & luzinha cálida -->
+              <line x1="60" y1="0" x2="60" y2="120" stroke="#c9bfb0" stroke-width="1" opacity="0.6" />
+              <line x1="120" y1="0" x2="120" y2="120" stroke="#c9bfb0" stroke-width="1" opacity="0.6" />
+              <line x1="0" y1="45" x2="180" y2="45" stroke="#c9bfb0" stroke-width="1" opacity="0.6" />
+              <circle cx="112" cy="24" r="10" fill="#fff7da" opacity="0.95" />
+              <circle cx="112" cy="24" r="18" fill="#ffe6a8" opacity="0.32" filter="url(#wcEdge)" />
+              <!-- Rapaz (direita: cabelo cacheado, brinco argola, colar cruz, camisa creme) -->
+              <path d="M74,180 Q80,142 124,138 Q166,142 174,180 Z" fill="#f3ede0" stroke="#3a2a24" stroke-width="1.4" />
+              <rect x="108" y="122" width="28" height="28" fill="#eccab0" />
+              <path d="M120,150 L120,164 M115,155 L125,155" stroke="#7d726d" stroke-width="1.5" stroke-linecap="round" />
+              <ellipse cx="122" cy="96" rx="33" ry="38" fill="#eccab0" stroke="#3a2a24" stroke-width="1.5" />
+              <path d="M89,86 C86,52 108,38 134,42 C154,46 162,68 156,90 C142,66 108,64 89,86 Z" fill="#3a2a24" />
+              <!-- Argolinha prateada -->
+              <circle cx="154" cy="108" r="4" fill="none" stroke="#9e9996" stroke-width="1.4" />
+              <!-- Olhos e biquinho -->
+              <circle cx="109" cy="88" r="2.5" fill="#3a2a24" />
+              <circle cx="135" cy="88" r="2.5" fill="#3a2a24" />
+              <path d="M102,80 L114,81 M129,81 L141,80" stroke="#3a2a24" stroke-width="1.8" stroke-linecap="round" />
+              <ellipse cx="122" cy="105" rx="8.5" ry="6" fill="#c9777b" stroke="#3a2a24" stroke-width="1.1" />
+              <!-- Moça (esquerda: camiseta branca, cabelos ondulados, óculos, beijo na bochecha) -->
+              <path d="M-8,84 Q34,114 82,160 L82,184 L-8,184 Z" fill="#faf7f2" stroke="#3a2a24" stroke-width="1.3" />
+              <path d="M0,48 C22,36 58,42 74,68 L70,118 L0,112 Z" fill="#4f3b31" stroke="#3a2a24" stroke-width="1.2" />
+              <path d="M56,64 C74,66 84,84 91,96 C88,104 82,114 70,116 L46,112 Z" fill="#f0d3bc" stroke="#3a2a24" stroke-width="1.3" />
+              <!-- Haste dos óculos -->
+              <line x1="28" y1="74" x2="72" y2="70" stroke="#5b2835" stroke-width="2.6" stroke-linecap="round" />
+              <!-- Cílios fechadinhos e anel com unha escura no ombro -->
+              <path d="M62,78 Q68,82 72,77" fill="none" stroke="#3a2a24" stroke-width="1.5" stroke-linecap="round" />
+              <path d="M148,136 Q162,128 176,142" fill="#e8c3aa" stroke="#3a2a24" stroke-width="1.1" />
+              <ellipse cx="164" cy="138" rx="3.2" ry="2.2" fill="#2a201c" />
+            </svg>
+          `;
+        }
+        // Foto 3: dois bonequinhos LEGO de mãos dadas sobre mesa amarela
+        return `
+          <svg viewBox="0 0 180 180" aria-hidden="true">
+            <rect width="180" height="180" fill="#e9e2d4" />
+            <!-- Fundo desfocado em aquarela -->
+            <circle cx="52" cy="36" r="24" fill="#c7dce6" opacity="0.5" filter="url(#wcEdge)" />
+            <circle cx="132" cy="30" r="20" fill="#cfb076" opacity="0.4" filter="url(#wcEdge)" />
+            <!-- Mesa amarela cálida -->
+            <path d="M-8,82 Q90,62 188,82 L188,184 L-8,184 Z" fill="#eab728" opacity="0.92" />
+            <path d="M-8,148 Q90,174 188,144 L188,184 L-8,184 Z" fill="#f3ede0" opacity="0.4" />
+            <!-- Sombras suaves dos bonequinhos -->
+            <ellipse cx="66" cy="136" rx="22" ry="8" fill="#8f6609" opacity="0.28" />
+            <ellipse cx="116" cy="138" rx="22" ry="8" fill="#8f6609" opacity="0.28" />
+            <!-- Bonequinho 1 (esquerda: cabelo castanho, suéter losango laranja/branco, machado) -->
+            <line x1="42" y1="112" x2="32" y2="76" stroke="#7d726d" stroke-width="4" stroke-linecap="round" />
+            <path d="M24,66 Q38,70 40,92 L30,90 Z" fill="#b82e3b" stroke="#3a2a24" stroke-width="1" />
+            <rect x="52" y="108" width="28" height="24" fill="#9ebad6" stroke="#3a2a24" stroke-width="1.2" />
+            <line x1="66" y1="108" x2="66" y2="132" stroke="#3a2a24" stroke-width="1" />
+            <path d="M52,78 L80,78 L84,108 L48,108 Z" fill="#f7f2e8" stroke="#3a2a24" stroke-width="1.3" />
+            <polygon points="66,82 74,92 66,102 58,92" fill="#e59b3c" opacity="0.88" />
+            <rect x="54" y="54" width="24" height="22" rx="6" fill="#f4d03f" stroke="#3a2a24" stroke-width="1.3" />
+            <path d="M51,62 C48,46 66,40 80,48 C83,52 82,60 79,62 Z" fill="#6b3e26" stroke="#3a2a24" stroke-width="1.2" />
+            <circle cx="62" cy="64" r="1.6" fill="#3a2a24" />
+            <circle cx="70" cy="64" r="1.6" fill="#3a2a24" />
+            <circle cx="58" cy="68" r="2.1" fill="#e08088" opacity="0.7" />
+            <circle cx="74" cy="68" r="2.1" fill="#e08088" opacity="0.7" />
+            <path d="M62,70 Q66,72 70,70" fill="none" stroke="#3a2a24" stroke-width="1" />
+            <!-- Bonequinha 2 (direita: cabelo cinza com coque, jaqueta vermelha, calça azul clara) -->
+            <rect x="102" y="108" width="28" height="24" fill="#9ebad6" stroke="#3a2a24" stroke-width="1.2" />
+            <line x1="116" y1="108" x2="116" y2="132" stroke="#3a2a24" stroke-width="1" />
+            <path d="M102,78 L130,78 L134,108 L98,108 Z" fill="#b82936" stroke="#3a2a24" stroke-width="1.3" />
+            <line x1="116" y1="78" x2="116" y2="108" stroke="#f7f2e8" stroke-width="1.4" stroke-dasharray="3 2" />
+            <rect x="104" y="54" width="24" height="22" rx="6" fill="#f4d03f" stroke="#3a2a24" stroke-width="1.3" />
+            <circle cx="116" cy="44" r="8.5" fill="#8b9094" stroke="#3a2a24" stroke-width="1.2" />
+            <path d="M100,66 C98,48 110,44 124,46 C134,48 136,64 131,72 C126,60 108,58 100,66 Z" fill="#8b9094" stroke="#3a2a24" stroke-width="1.2" />
+            <circle cx="112" cy="64" r="1.6" fill="#3a2a24" />
+            <circle cx="120" cy="64" r="1.6" fill="#3a2a24" />
+            <path d="M112,70 Q116,73 120,70" fill="none" stroke="#3a2a24" stroke-width="1" />
+            <!-- Mãozinhas amarelas dadas no meio -->
+            <circle cx="88" cy="103" r="4.5" fill="#f4d03f" stroke="#3a2a24" stroke-width="1.1" />
+            <circle cx="94" cy="103" r="4.5" fill="#f4d03f" stroke="#3a2a24" stroke-width="1.1" />
+          </svg>
+        `;
+      }
+
+      function buildPolaroidBundleHTML() {
+        const order = [
+          { idx: 2, cls: 'p-back', washi: false },
+          { idx: 1, cls: 'p-mid', washi: false },
+          { idx: 0, cls: 'p-top', washi: true }
+        ];
+        const cards = order.map(({ idx, cls, washi }) => {
+          const item = CUSTOM_PHOTOS[idx];
+          const srcAttr = item.src ? `src="${item.src}"` : '';
+          const brokenClass = item.src ? '' : 'is-broken';
+          return `
+            <div class="mini-polaroid ${cls}" data-photo-idx="${idx}">
+              ${washi ? '<div class="polaroid-washi" aria-hidden="true"></div>' : ''}
+              <div class="polaroid-img-wrap">
+                ${buildPhotoFallbackSVG(idx)}
+                <img ${srcAttr} class="${brokenClass}" alt="${item.caption}" loading="eager" onerror="this.classList.add('is-broken')" />
+              </div>
+              <span class="mini-polaroid-cap">${item.caption}</span>
+            </div>
+          `;
+        }).join('');
+        return `<div class="polaroid-bundle">${cards}</div>`;
+      }
+
+      function refreshPhotoInstances() {
+        const bundleHTML = buildPolaroidBundleHTML();
+        document.getElementById('itemPhotos').innerHTML = bundleHTML;
+        document.getElementById('slotPhotos').innerHTML = bundleHTML;
+      }
+
+      document.getElementById('itemBook').innerHTML = buildBookSVG();
+      document.getElementById('itemBunny').innerHTML = buildBunnySVG();
+      document.getElementById('slotBook').innerHTML = buildBookSVG();
+      document.getElementById('slotBunny').innerHTML = buildBunnySVG();
+      refreshPhotoInstances();
+
+      /* =========================================================================
+         2. RENDERIZADOR PROCEDURAL DE PAPEL ALGODÃO & AQUARELA
+         ========================================================================= */
+      function seededRand(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return () => {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      function drawWatercolorWash(ctx, cx, cy, rx, ry, color, alpha, seed) {
+        const rand = seededRand(seed);
+        const layers = 5;
+        for (let l = 0; l < layers; l++) {
+          const pts = [];
+          const steps = 18;
+          const jitter = 0.24 + l * 0.04;
+          for (let i = 0; i < steps; i++) {
+            const ang = (Math.PI * 2 * i) / steps;
+            const rMod = 1 + (rand() - 0.5) * jitter;
+            pts.push({
+              x: cx + Math.cos(ang) * rx * rMod * (0.9 + l * 0.04),
+              y: cy + Math.sin(ang) * ry * rMod * (0.9 + l * 0.04)
+            });
+          }
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo((pts[0].x + pts[steps - 1].x) / 2, (pts[0].y + pts[steps - 1].y) / 2);
+          for (let i = 0; i < steps; i++) {
+            const next = pts[(i + 1) % steps];
+            ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + next.x) / 2, (pts[i].y + next.y) / 2);
+          }
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.globalAlpha = alpha * (0.55 + rand() * 0.45);
+          ctx.fill();
+          if (l === layers - 1) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.3;
+            ctx.globalAlpha = alpha * 0.8;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      function renderPaperAndWashes() {
+        const canvas = document.getElementById('wcPaperCanvas');
+        const parent = document.getElementById('pageCanvas');
+        const rect = parent.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.round(rect.width));
+        const h = Math.max(1, Math.round(rect.height));
+
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        ctx.fillStyle = '#f6f1e6';
+        ctx.fillRect(0, 0, w, h);
+
+        drawWatercolorWash(ctx, w * 0.16, h * 0.14, w * 0.28, h * 0.13, '#c7dce6', 0.16, 101);
+        drawWatercolorWash(ctx, w * 0.84, h * 0.2, w * 0.25, h * 0.12, '#e3bfc4', 0.15, 207);
+        drawWatercolorWash(ctx, w * 0.78, h * 0.78, w * 0.28, h * 0.15, '#9db08c', 0.16, 313);
+        drawWatercolorWash(ctx, w * 0.2, h * 0.84, w * 0.25, h * 0.12, '#cfb076', 0.13, 419);
+
+        const rand = seededRand(999);
+        ctx.fillStyle = '#3a2a24';
+        const grainCount = Math.min(4600, Math.floor((w * h) / 68));
+        for (let i = 0; i < grainCount; i++) {
+          ctx.globalAlpha = rand() * 0.022;
+          ctx.fillRect(rand() * w, rand() * h, rand() * 1.8 + 0.5, rand() * 1.4 + 0.5);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function renderBoxWashes() {
+        const canvas = document.getElementById('boxWashCanvas');
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.round(rect.width));
+        const h = Math.max(1, Math.round(rect.height));
+
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        drawWatercolorWash(ctx, w * 0.5, h * 0.82, w * 0.34, h * 0.055, '#6b1b2d', 0.12, 51);
+        drawWatercolorWash(ctx, w * 0.22, h * 0.78, w * 0.16, h * 0.09, '#7f9878', 0.22, 62);
+        drawWatercolorWash(ctx, w * 0.78, h * 0.79, w * 0.15, h * 0.085, '#9db08c', 0.22, 73);
+        drawWatercolorWash(ctx, w * 0.18, h * 0.72, w * 0.08, h * 0.05, '#e3bfc4', 0.2, 84);
+        drawWatercolorWash(ctx, w * 0.82, h * 0.74, w * 0.075, h * 0.048, '#e3bfc4', 0.2, 95);
+        drawWatercolorWash(ctx, w * 0.44, h * 0.62, w * 0.22, h * 0.18, '#cfb076', 0.18, 111);
+        drawWatercolorWash(ctx, w * 0.6, h * 0.65, w * 0.2, h * 0.16, '#c9838f', 0.16, 122);
+      }
+
+      /* =========================================================================
+         3. ENCODER QR CODE ISO/IEC 18004 EM JS PURO (Version 10-M, 57×57)
+         ========================================================================= */
+      const GF_EXP = new Uint8Array(512);
+      const GF_LOG = new Uint8Array(256);
+      (() => {
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          GF_EXP[i] = x;
+          GF_LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+      })();
+
+      const gfMul = (a, b) => (a === 0 || b === 0 ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]]);
+
+      function polyMul(p, q) {
+        const res = new Uint8Array(p.length + q.length - 1);
+        for (let i = 0; i < p.length; i++) {
+          for (let j = 0; j < q.length; j++) res[i + j] ^= gfMul(p[i], q[j]);
+        }
+        return res;
+      }
+
+      function rsEncode(data, ecCount) {
+        let gen = new Uint8Array([1]);
+        for (let i = 0; i < ecCount; i++) gen = polyMul(gen, new Uint8Array([1, GF_EXP[i]]));
+        const msg = new Uint8Array(data.length + ecCount);
+        msg.set(data, 0);
+        for (let i = 0; i < data.length; i++) {
+          const coef = msg[i];
+          if (coef !== 0) {
+            for (let j = 1; j < gen.length; j++) msg[i + j] ^= gfMul(gen[j], coef);
+          }
+        }
+        return msg.slice(data.length);
+      }
+
+      function computeFormatBits(ecBits, mask) {
+        const d = (ecBits << 3) | mask;
+        let rem = d << 10;
+        for (let i = 14; i >= 10; i--) {
+          if ((rem >> i) & 1) rem ^= 0x537 << (i - 10);
+        }
+        return ((d << 10) | rem) ^ 0x5412;
+      }
+
+      function computeVersionBits(version) {
+        let rem = version << 12;
+        for (let i = 17; i >= 12; i--) {
+          if ((rem >> i) & 1) rem ^= 0x1f25 << (i - 12);
+        }
+        return (version << 12) | rem;
+      }
+
+      function generateQRMatrix(text) {
+        const v = 10;
+        const ecBits = 0b00; // Level M
+        const totalData = 216;
+        const align = [6, 28, 50];
+        const blocks = [[4, 43, 26], [1, 44, 26]];
+        const bytes = new TextEncoder().encode(text);
+
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        };
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, 16);
+        for (const b of bytes) pushBits(b, 8);
+
+        const maxBits = totalData * 8;
+        const termLen = Math.min(4, maxBits - bits.length);
+        for (let i = 0; i < termLen; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const dataCW = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let byte = 0;
+          for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+          dataCW.push(byte);
+        }
+        let pad = true;
+        while (dataCW.length < totalData) {
+          dataCW.push(pad ? 0xec : 0x11);
+          pad = !pad;
+        }
+
+        const dataBlocks = [];
+        const ecBlocks = [];
+        let offset = 0;
+        for (const [count, dLen, ecLen] of blocks) {
+          for (let b = 0; b < count; b++) {
+            const slice = new Uint8Array(dataCW.slice(offset, offset + dLen));
+            offset += dLen;
+            dataBlocks.push(slice);
+            ecBlocks.push(rsEncode(slice, ecLen));
+          }
+        }
+
+        const finalCW = [];
+        const maxDLen = Math.max(...dataBlocks.map(b => b.length));
+        for (let i = 0; i < maxDLen; i++) {
+          for (const b of dataBlocks) if (i < b.length) finalCW.push(b[i]);
+        }
+        for (let i = 0; i < ecBlocks[0].length; i++) {
+          for (const b of ecBlocks) if (i < b.length) finalCW.push(b[i]);
+        }
+
+        const N = 17 + 4 * v; // 57
+        const mod = Array.from({ length: N }, () => new Int8Array(N).fill(-1));
+        const isFunc = Array.from({ length: N }, () => new Uint8Array(N));
+        const setFunc = (r, c, val) => {
+          if (r >= 0 && r < N && c >= 0 && c < N) {
+            mod[r][c] = val;
+            isFunc[r][c] = 1;
+          }
+        };
+
+        const placeFinder = (top, left) => {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = top + r, cc = left + c;
+              if (rr < 0 || rr >= N || cc < 0 || cc >= N) continue;
+              const inSq = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              const dark = inSq && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+              setFunc(rr, cc, dark ? 1 : 0);
+            }
+          }
+        };
+        placeFinder(0, 0);
+        placeFinder(0, N - 7);
+        placeFinder(N - 7, 0);
+
+        for (const ar of align) {
+          for (const ac of align) {
+            if ((ar <= 8 && ac <= 8) || (ar <= 8 && ac >= N - 9) || (ar >= N - 9 && ac <= 8)) continue;
+            for (let r = -2; r <= 2; r++) {
+              for (let c = -2; c <= 2; c++) {
+                setFunc(ar + r, ac + c, Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0) ? 1 : 0);
+              }
+            }
+          }
+        }
+
+        for (let i = 8; i <= N - 9; i++) {
+          setFunc(6, i, i % 2 === 0 ? 1 : 0);
+          setFunc(i, 6, i % 2 === 0 ? 1 : 0);
+        }
+        setFunc(4 * v + 9, 8, 1);
+
+        for (let i = 0; i <= 5; i++) { setFunc(8, i, 0); setFunc(i, 8, 0); }
+        setFunc(8, 7, 0); setFunc(8, 8, 0); setFunc(7, 8, 0);
+        for (let i = 0; i < 7; i++) setFunc(N - 1 - i, 8, 0);
+        for (let i = 0; i < 8; i++) setFunc(8, N - 8 + i, 0);
+
+        const vInfo = computeVersionBits(v);
+        for (let i = 0; i < 18; i++) {
+          const bit = (vInfo >> i) & 1;
+          setFunc(Math.floor(i / 3), (i % 3) + N - 11, bit);
+          setFunc((i % 3) + N - 11, Math.floor(i / 3), bit);
+        }
+
+        let bitIdx = 0;
+        const totalBits = finalCW.length * 8;
+        let dir = -1;
+        for (let col = N - 1; col >= 1; col -= 2) {
+          if (col === 6) col--;
+          for (let step = 0; step < N; step++) {
+            const r = dir === -1 ? N - 1 - step : step;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (!isFunc[r][c]) {
+                let b = 0;
+                if (bitIdx < totalBits) {
+                  b = (finalCW[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+                  bitIdx++;
+                }
+                mod[r][c] = b;
+              }
+            }
+          }
+          dir = -dir;
+        }
+
+        const maskFn = (m, r, c) => {
+          switch (m) {
+            case 0: return (r + c) % 2 === 0;
+            case 1: return r % 2 === 0;
+            case 2: return c % 3 === 0;
+            case 3: return (r + c) % 3 === 0;
+            case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+            case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+            case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+            case 7: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+            default: return false;
+          }
+        };
+
+        const applyFmt = (grid, mask) => {
+          const fmt = computeFormatBits(ecBits, mask);
+          for (let i = 0; i <= 5; i++) grid[8][i] = (fmt >> (14 - i)) & 1;
+          grid[8][7] = (fmt >> 8) & 1;
+          grid[8][8] = (fmt >> 7) & 1;
+          grid[7][8] = (fmt >> 6) & 1;
+          for (let i = 0; i <= 5; i++) grid[5 - i][8] = (fmt >> (5 - i)) & 1;
+          for (let i = 0; i < 7; i++) grid[N - 1 - i][8] = (fmt >> (14 - i)) & 1;
+          for (let i = 0; i < 8; i++) grid[8][N - 8 + i] = (fmt >> (7 - i)) & 1;
+        };
+
+        const scoreGrid = grid => {
+          let s = 0;
+          for (let r = 0; r < N; r++) {
+            let run = 1;
+            for (let c = 1; c < N; c++) {
+              if (grid[r][c] === grid[r][c - 1]) run++;
+              else { if (run >= 5) s += 3 + (run - 5); run = 1; }
+            }
+            if (run >= 5) s += 3 + (run - 5);
+          }
+          for (let c = 0; c < N; c++) {
+            let run = 1;
+            for (let r = 1; r < N; r++) {
+              if (grid[r][c] === grid[r - 1][c]) run++;
+              else { if (run >= 5) s += 3 + (run - 5); run = 1; }
+            }
+            if (run >= 5) s += 3 + (run - 5);
+          }
+          for (let r = 0; r < N - 1; r++) {
+            for (let c = 0; c < N - 1; c++) {
+              const val = grid[r][c];
+              if (val === grid[r][c + 1] && val === grid[r + 1][c] && val === grid[r + 1][c + 1]) s += 3;
+            }
+          }
+          let dark = 0;
+          for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) dark += grid[r][c];
+          s += Math.floor(Math.abs(Math.floor((dark * 100) / (N * N)) - 50) / 5) * 10;
+          return s;
+        };
+
+        let bestScore = Infinity;
+        let bestGrid = null;
+        for (let m = 0; m < 8; m++) {
+          const grid = mod.map(row => new Int8Array(row));
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (!isFunc[r][c] && maskFn(m, r, c)) grid[r][c] ^= 1;
+            }
+          }
+          applyFmt(grid, m);
+          const sc = scoreGrid(grid);
+          if (sc < bestScore) { bestScore = sc; bestGrid = grid; }
+        }
+        return bestGrid;
+      }
+
+      function drawPinkQR(canvas, matrix, modulePx = 6) {
+        const N = matrix.length;
+        const quiet = 4;
+        const total = N + quiet * 2;
+        canvas.width = total * modulePx;
+        canvas.height = total * modulePx;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.fillStyle = '#fffdf8';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const inFinder = (r, c) =>
+          (r < 7 && c < 7) || (r < 7 && c >= N - 7) || (r >= N - 7 && c < 7);
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (matrix[r][c] === 1) {
+              ctx.fillStyle = inFinder(r, c) ? '#8f2249' : '#b0305e';
+              ctx.fillRect((c + quiet) * modulePx, (r + quiet) * modulePx, modulePx, modulePx);
+            }
+          }
+        }
+      }
+
+      /* =========================================================================
+         4. MÁQUINA DE ESTADOS, FÍSICA E OCLUSÃO RIGOROSA
+         ========================================================================= */
+      const el = {
+        pageCanvas: document.getElementById('pageCanvas'),
+        hintText: document.getElementById('hintText'),
+        resetBtn: document.getElementById('resetBtn'),
+        occlusionChamber: document.getElementById('occlusionChamber'),
+        itemBook: document.getElementById('itemBook'),
+        itemBunny: document.getElementById('itemBunny'),
+        itemPhotos: document.getElementById('itemPhotos'),
+        slotBook: document.getElementById('slotBook'),
+        slotBunny: document.getElementById('slotBunny'),
+        slotPhotos: document.getElementById('slotPhotos'),
+        heartCard: document.getElementById('heartCard'),
+        heartCaption: document.getElementById('heartCaption'),
+        qrCanvas: document.getElementById('qrCanvas'),
+        frontRibbon: document.getElementById('frontRibbon'),
+        lidLayer: document.getElementById('lidLayer'),
+        lidRibbonBand: document.getElementById('lidRibbonBand'),
+        bowLayer: document.getElementById('bowLayer'),
+        leftLoopPath: document.getElementById('leftLoopPath'),
+        leftLoopHatch: document.getElementById('leftLoopHatch'),
+        rightLoopPath: document.getElementById('rightLoopPath'),
+        rightLoopHatch: document.getElementById('rightLoopHatch'),
+        rightTailOutline: document.getElementById('rightTailOutline'),
+        rightTailFill: document.getElementById('rightTailFill'),
+        rightTailShine: document.getElementById('rightTailShine'),
+        knotPath: document.getElementById('knotPath'),
+        knotTick: document.getElementById('knotTick'),
+        ribbonHit: document.getElementById('ribbonHit'),
+        lidHit: document.getElementById('lidHit'),
+        itemHit: document.getElementById('itemHit'),
+        cueRibbon: document.getElementById('cueRibbon'),
+        cueUp: document.getElementById('cueUp'),
+        particlesLayer: document.getElementById('particlesLayer'),
+        revealFooter: document.getElementById('revealFooter'),
+        lightboxOverlay: document.getElementById('lightboxOverlay'),
+        lightboxClose: document.getElementById('lightboxClose'),
+        lightboxContent: document.getElementById('lightboxContent'),
+        lightboxHint: document.getElementById('lightboxHint'),
+        uploadPhotosBtn: document.getElementById('uploadPhotosBtn'),
+        realPhotosInput: document.getElementById('realPhotosInput')
+      };
+
+      const qrMatrix = generateQRMatrix(PLAYLIST_URL);
+      drawPinkQR(el.qrCanvas, qrMatrix, 6);
+
+      renderPaperAndWashes();
+      renderBoxWashes();
+      window.addEventListener('resize', () => {
+        renderPaperAndWashes();
+        renderBoxWashes();
+      });
+
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let STATE = 'BOW';
+      let activeRaf = null;
+      let timers = [];
+      let deckFrontIdx = 0;
+
+      const schedule = (fn, ms) => {
+        const id = window.setTimeout(() => {
+          timers = timers.filter(t => t !== id);
+          fn();
+        }, ms);
+        timers.push(id);
+        return id;
+      };
+      const clearTimers = () => {
+        timers.forEach(clearTimeout);
+        timers = [];
+        if (activeRaf) { cancelAnimationFrame(activeRaf); activeRaf = null; }
+      };
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+      function setHint(text) {
+        if (el.hintText.textContent === text) return;
+        el.hintText.classList.add('is-fading');
+        schedule(() => {
+          el.hintText.textContent = text;
+          el.hintText.classList.remove('is-fading');
+        }, 180);
+      }
+
+      function spawnDots(count = 18) {
+        const colors = ['#e3bfc4', '#cfb076', '#7f9878', '#b0305e', '#c7dce6'];
+        const rect = el.pageCanvas.getBoundingClientRect();
+        const ox = rect.width * 0.5, oy = rect.height * 0.46;
+        for (let i = 0; i < (prefersReduced ? 6 : count); i++) {
+          const d = document.createElement('span');
+          d.className = 'wc-dot';
+          const sz = 4 + Math.random() * 5;
+          d.style.width = `${sz}px`; d.style.height = `${sz}px`;
+          d.style.background = colors[i % colors.length];
+          d.style.left = `${ox}px`; d.style.top = `${oy}px`;
+          el.particlesLayer.appendChild(d);
+          const ang = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+          const spd = 55 + Math.random() * 135;
+          const vx = Math.cos(ang) * spd, vy = Math.sin(ang) * spd - 28;
+          const st = performance.now(), life = 850 + Math.random() * 550;
+          (function step(now) {
+            const t = (now - st) / life;
+            if (t >= 1) { d.remove(); return; }
+            d.style.transform = `translate(${vx * t}px, ${vy * t + 115 * t * t}px) scale(${1 - t * 0.55})`;
+            d.style.opacity = String((1 - t) * 0.85);
+            requestAnimationFrame(step);
+          })(st);
+        }
+      }
+
+      /* ---------------- ETAPA 1: DESFAZER O LAÇO ---------------- */
+      let bowP = 0, bowDX = 0, bowDY = 0, bowDrag = false, bowSX = 0, bowSY = 0, bowId = null;
+
+      function updateBowSVG(p, dx = 0, dy = 0, wave = 0) {
+        const rShrink = clamp(1 - p * 1.15, 0.04, 1);
+        const rTipX = 240 - p * 74;
+        const rTipY = 106 + p * 8;
+        const rTopY = 64 + p * 44;
+        el.rightLoopPath.setAttribute(
+          'd',
+          `M162,110 C${162 + 34 * rShrink},${rTopY} ${rTipX + 12 * rShrink},${rTopY + 8} ${rTipX},${rTipY} ` +
+          `C${rTipX - 8 * rShrink},${rTipY + 22 * rShrink} ${162 + 30 * rShrink},${124 - p * 12} 162,112 Z`
+        );
+        el.rightLoopHatch.setAttribute('opacity', (0.45 * rShrink).toFixed(2));
+
+        const lDrop = p * 22, lShift = p * 12;
+        el.leftLoopPath.setAttribute(
+          'd',
+          `M${158 + lShift * 0.4},${110 + lDrop * 0.4} ` +
+          `C${124 + lShift},${64 + lDrop * 1.3} ${68 + lShift},${72 + lDrop * 1.4} ${80 + lShift},${106 + lDrop * 1.1} ` +
+          `C${88 + lShift},${128 + lDrop * 0.8} ${128 + lShift * 0.5},${124 + lDrop * 0.6} ${158 + lShift * 0.4},${112 + lDrop * 0.4} Z`
+        );
+        el.leftLoopHatch.setAttribute('opacity', (0.45 * (1 - p * 0.5)).toFixed(2));
+
+        const kx = p * 8, ky = p * 3;
+        el.knotPath.setAttribute(
+          'd',
+          `M${146 + kx},${102 + ky} Q${160 + kx},${96 + ky} ${174 + kx},${102 + ky} ` +
+          `Q${178 + kx},${116 + ky} ${172 + kx},${124 + ky} Q${160 + kx},${128 + ky} ${148 + kx},${124 + ky} ` +
+          `Q${142 + kx},${116 + ky} ${146 + kx},${102 + ky} Z`
+        );
+        el.knotTick.setAttribute('transform', `translate(${kx},${ky})`);
+
+        const ex = 242 + dx * 0.94;
+        const ey = 166 + dy * 0.88 + p * 18;
+        const wv = Math.sin(wave) * (6 + p * 6);
+        const tailD = `M${164 + kx},${110 + ky} C${190 + dx * 0.35},${124 + dy * 0.2 + wv * 0.6} ${216 + dx * 0.68},${144 + dy * 0.58 - wv} ${ex},${ey}`;
+        el.rightTailOutline.setAttribute('d', tailD);
+        el.rightTailFill.setAttribute('d', tailD);
+        el.rightTailShine.setAttribute('d', `M${164 + kx},${108 + ky} C${190 + dx * 0.35},${122 + dy * 0.2 + wv * 0.6} ${216 + dx * 0.68},${142 + dy * 0.58 - wv} ${ex},${ey - 2}`);
+        el.frontRibbon.style.transform = `translateY(${p * 3}px) rotate(${p * 0.8}deg)`;
+      }
+
+      function springBowBack() {
+        const sp = bowP, sx = bowDX, sy = bowDY, t0 = performance.now(), dur = prefersReduced ? 180 : 500;
+        function tick(now) {
+          const t = clamp((now - t0) / dur, 0, 1);
+          const s = 1 - Math.exp(-6.5 * t) * Math.cos(10 * t);
+          bowP = sp * (1 - s); bowDX = sx * (1 - s); bowDY = sy * (1 - s);
+          updateBowSVG(bowP, bowDX, bowDY, t * 8);
+          if (t < 1 && STATE === 'BOW') activeRaf = requestAnimationFrame(tick);
+          else { activeRaf = null; bowP = 0; bowDX = 0; bowDY = 0; updateBowSVG(0); el.cueRibbon.classList.add('is-visible'); }
+        }
+        activeRaf = requestAnimationFrame(tick);
+      }
+
+      function unravelBowAway() {
+        STATE = 'BOW_FLYING';
+        el.ribbonHit.classList.add('is-disabled');
+        el.cueRibbon.classList.remove('is-visible');
+        spawnDots(14);
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+        const sx = bowDX, sy = bowDY, t0 = performance.now(), dur = prefersReduced ? 340 : 820;
+        function tick(now) {
+          const t = clamp((now - t0) / dur, 0, 1);
+          const ease = 1 - Math.pow(1 - t, 3);
+          updateBowSVG(1, sx + ease * 190, sy + Math.pow(t, 1.8) * 260, t * 14);
+          el.bowLayer.style.transform = `translate(${ease * 95}px, ${Math.pow(t, 1.6) * 145}px) rotate(${ease * 36}deg)`;
+          el.bowLayer.style.opacity = t > 0.55 ? String(1 - (t - 0.55) / 0.45) : '1';
+          const bEase = Math.pow(t, 1.4);
+          el.frontRibbon.style.transform = `translate(${bEase * 18}px, ${bEase * 165}px) rotate(${bEase * 14}deg)`;
+          el.frontRibbon.style.opacity = t > 0.45 ? String(1 - (t - 0.45) / 0.55) : '1';
+          el.lidRibbonBand.style.opacity = String(1 - clamp(t * 2.2, 0, 1));
+          if (t < 1) activeRaf = requestAnimationFrame(tick);
+          else {
+            activeRaf = null;
+            el.bowLayer.style.opacity = '0';
+            el.frontRibbon.style.opacity = '0';
+            el.lidRibbonBand.style.opacity = '0';
+            STATE = 'LID';
+            el.lidHit.classList.add('is-active');
+            el.cueUp.classList.add('is-visible');
+            setHint('Agora abra a caixa');
+          }
+        }
+        activeRaf = requestAnimationFrame(tick);
+      }
+
+      el.ribbonHit.addEventListener('pointerdown', e => {
+        if (STATE !== 'BOW') return;
+        e.preventDefault();
+        if (activeRaf) { cancelAnimationFrame(activeRaf); activeRaf = null; }
+        bowDrag = true; bowId = e.pointerId; bowSX = e.clientX; bowSY = e.clientY;
+        el.cueRibbon.classList.remove('is-visible');
+        el.ribbonHit.setPointerCapture(e.pointerId);
+      });
+      el.ribbonHit.addEventListener('pointermove', e => {
+        if (!bowDrag || e.pointerId !== bowId || STATE !== 'BOW') return;
+        const dx = Math.max(-18, e.clientX - bowSX);
+        const dy = e.clientY - bowSY;
+        const dist = Math.hypot(Math.max(0, dx), Math.max(0, dy * 0.45));
+        bowDX = dx; bowDY = dy * 0.65;
+        bowP = clamp(dist / clamp(window.innerWidth * 0.32, 105, 148), 0, 1);
+        updateBowSVG(bowP, bowDX, bowDY, bowP * 5);
+        if (bowP >= 0.85) {
+          bowDrag = false;
+          try { el.ribbonHit.releasePointerCapture(e.pointerId); } catch (_) {}
+          unravelBowAway();
+        }
+      });
+      const releaseBow = e => {
+        if (!bowDrag || (e.pointerId !== undefined && e.pointerId !== bowId)) return;
+        bowDrag = false;
+        try { el.ribbonHit.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (STATE === 'BOW') { if (bowP >= 0.85) unravelBowAway(); else springBowBack(); }
+      };
+      el.ribbonHit.addEventListener('pointerup', releaseBow);
+      el.ribbonHit.addEventListener('pointercancel', releaseBow);
+
+      /* ---------------- ETAPA 2: ABRIR A TAMPA ---------------- */
+      let lidDrag = false, lidId = null, lidSX = 0, lidSY = 0, lidX = 0, lidY = 0;
+
+      function applyLidTransform(x, y) {
+        const lift = Math.max(0, -y);
+        const effY = y < 0 ? -(lift < 16 ? lift * 0.52 : 8.3 + (lift - 16) * 1.06) : y * 0.16;
+        const rot = clamp(x * 0.08 + lift * 0.036, -18, 24);
+        el.lidLayer.style.transform = `translate(${x * 0.55}px, ${effY}px) rotate(${rot}deg)`;
+      }
+
+      function dropLidBack() {
+        const sx = lidX, sy = lidY, t0 = performance.now(), dur = prefersReduced ? 180 : 400;
+        function tick(now) {
+          const t = clamp((now - t0) / dur, 0, 1);
+          const b = 1 - Math.exp(-7 * t) * Math.cos(11 * t);
+          lidX = sx * (1 - b); lidY = sy * (1 - b);
+          applyLidTransform(lidX, lidY);
+          if (t < 1 && STATE === 'LID') activeRaf = requestAnimationFrame(tick);
+          else { activeRaf = null; lidX = 0; lidY = 0; applyLidTransform(0, 0); el.cueUp.classList.add('is-visible'); }
+        }
+        activeRaf = requestAnimationFrame(tick);
+      }
+
+      function flyLidAway() {
+        STATE = 'LID_OPENING';
+        el.lidHit.classList.remove('is-active');
+        el.cueUp.classList.remove('is-visible');
+        try { if (navigator.vibrate) navigator.vibrate(14); } catch (_) {}
+        const sx = lidX, sy = lidY, t0 = performance.now(), dur = prefersReduced ? 320 : 680;
+        function tick(now) {
+          const t = clamp((now - t0) / dur, 0, 1);
+          const e = 1 - Math.pow(1 - t, 3);
+          el.lidLayer.style.transform = `translate(${sx * 0.55 + e * 115}px, ${sy - e * 320}px) rotate(${e * 28}deg)`;
+          el.lidLayer.style.opacity = t > 0.52 ? String(1 - (t - 0.52) / 0.48) : '1';
+          if (t < 1) activeRaf = requestAnimationFrame(tick);
+          else {
+            activeRaf = null;
+            el.lidLayer.style.opacity = '0';
+            schedule(() => startItemPeek('ITEM_BOOK'), 120);
+          }
+        }
+        activeRaf = requestAnimationFrame(tick);
+      }
+
+      el.lidHit.addEventListener('pointerdown', e => {
+        if (STATE !== 'LID') return;
+        e.preventDefault();
+        if (activeRaf) { cancelAnimationFrame(activeRaf); activeRaf = null; }
+        lidDrag = true; lidId = e.pointerId; lidSX = e.clientX; lidSY = e.clientY;
+        el.cueUp.classList.remove('is-visible');
+        el.lidHit.setPointerCapture(e.pointerId);
+      });
+      el.lidHit.addEventListener('pointermove', e => {
+        if (!lidDrag || e.pointerId !== lidId || STATE !== 'LID') return;
+        lidX = e.clientX - lidSX; lidY = e.clientY - lidSY;
+        applyLidTransform(lidX, lidY);
+        if (-lidY >= 100) {
+          lidDrag = false;
+          try { el.lidHit.releasePointerCapture(e.pointerId); } catch (_) {}
+          flyLidAway();
+        }
+      });
+      const releaseLid = e => {
+        if (!lidDrag || (e.pointerId !== undefined && e.pointerId !== lidId)) return;
+        lidDrag = false;
+        try { el.lidHit.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (STATE === 'LID') { if (-lidY >= 100) flyLidAway(); else dropLidBack(); }
+      };
+      el.lidHit.addEventListener('pointerup', releaseLid);
+      el.lidHit.addEventListener('pointercancel', releaseLid);
+
+      /* ---------------- ETAPAS 3a, 3b, 3c, 3d: ITENS & CORAÇÃO ---------------- */
+      const ITEM_META = {
+        ITEM_BOOK: {
+          el: el.itemBook,
+          slot: el.slotBook,
+          hint: 'Puxe o que está dentro',
+          next: 'ITEM_BUNNY',
+          peekY: 142
+        },
+        ITEM_BUNNY: {
+          el: el.itemBunny,
+          slot: el.slotBunny,
+          hint: 'Ainda tem mais!',
+          next: 'ITEM_PHOTOS',
+          peekY: 146
+        },
+        ITEM_PHOTOS: {
+          el: el.itemPhotos,
+          slot: el.slotPhotos,
+          hint: 'Olha essas memórias!',
+          next: 'ITEM_HEART',
+          peekY: 132
+        },
+        ITEM_HEART: {
+          el: el.heartCard,
+          slot: null,
+          hint: 'Olha o que estava escondido!',
+          next: 'REVEALED',
+          peekY: 162
+        }
+      };
+
+      let itemDrag = false, itemId = null, itemSY = 0, itemOffset = 0;
+
+      function startItemPeek(stateKey) {
+        STATE = stateKey;
+        const meta = ITEM_META[stateKey];
+        setHint(meta.hint);
+        el.occlusionChamber.classList.remove('is-promoted');
+        meta.el.style.opacity = '1';
+        meta.el.classList.add('is-peeking');
+
+        const startY = meta.peekY + 55;
+        const endY = meta.peekY;
+        const t0 = performance.now(), dur = prefersReduced ? 180 : 380;
+        function tick(now) {
+          const t = clamp((now - t0) / dur, 0, 1);
+          const e = 1 - Math.pow(1 - t, 3);
+          const y = startY + (endY - startY) * e;
+          if (stateKey === 'ITEM_HEART') {
+            meta.el.style.transform = `translateY(${y}px) scale(0.84)`;
+          } else {
+            meta.el.style.transform = `translate(-50%, ${y}px) scale(0.92)`;
+          }
+          if (t < 1) activeRaf = requestAnimationFrame(tick);
+          else {
+            activeRaf = null;
+            el.itemHit.classList.add('is-active');
+            el.cueUp.classList.add('is-visible');
+          }
+        }
+        activeRaf = requestAnimationFrame(tick);
+      }
+
+      function collectItemToShelf(stateKey) {
+        const meta = ITEM_META[stateKey];
+        el.itemHit.classList.remove('is-active');
+        el.cueUp.classList.remove('is-visible');
+        el.occlusionChamber.classList.add('is-promoted');
+        spawnDots(14);
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+
+        const t0 = performance.now(), durPop = prefersReduced ? 200 : 380;
+        function tickPop(now) {
+          const t = clamp((now - t0) / durPop, 0, 1);
+          const e = 1 - Math.pow(1 - t, 3);
+          const y = -e * 62;
+          const sc = 0.94 + e * 0.14;
+          meta.el.style.transform = `translate(-50%, ${y}px) scale(${sc})`;
+          if (t < 1) activeRaf = requestAnimationFrame(tickPop);
+          else {
+            schedule(() => {
+              const slotRect = meta.slot.getBoundingClientRect();
+              const itemRect = meta.el.getBoundingClientRect();
+              const dx = slotRect.left + slotRect.width / 2 - (itemRect.left + itemRect.width / 2);
+              const dy = slotRect.top + slotRect.height / 2 - (itemRect.top + itemRect.height / 2);
+              const f0 = performance.now(), fDur = prefersReduced ? 200 : 480;
+              function tickFly(now2) {
+                const ft = clamp((now2 - f0) / fDur, 0, 1);
+                const fe = 1 - Math.pow(1 - ft, 3);
+                meta.el.style.transform = `translate(calc(-50% + ${dx * fe}px), ${-62 + dy * fe}px) scale(${1.08 - fe * 0.64})`;
+                meta.el.style.opacity = String(1 - fe * 0.95);
+                if (ft < 1) activeRaf = requestAnimationFrame(tickFly);
+                else {
+                  activeRaf = null;
+                  meta.el.style.opacity = '0';
+                  meta.el.classList.remove('is-peeking');
+                  el.occlusionChamber.classList.remove('is-promoted');
+                  meta.slot.classList.add('is-collected');
+                  schedule(() => startItemPeek(meta.next), 220);
+                }
+              }
+              activeRaf = requestAnimationFrame(tickFly);
+            }, prefersReduced ? 80 : 280);
+          }
+        }
+        activeRaf = requestAnimationFrame(tickPop);
+      }
+
+      function revealHeartCard() {
+        STATE = 'CARD_POPPING';
+        el.itemHit.classList.remove('is-active');
+        el.cueUp.classList.remove('is-visible');
+        setHint('Olha o que estava escondido!');
+        el.occlusionChamber.classList.add('is-promoted');
+        spawnDots(22);
+
+        const t0 = performance.now(), durRise = prefersReduced ? 260 : 560;
+        const restY = -clamp(window.innerHeight * 0.055, 34, 52);
+        el.heartCard.style.setProperty('--card-y', `${restY}px`);
+
+        function tickRise(now) {
+          const t = clamp((now - t0) / durRise, 0, 1);
+          const e = 1 - Math.pow(1 - t, 2.6);
+          const yPx = (1 - e) * 60 + e * (restY - 38);
+          const sc = 0.88 + e * 0.14;
+          el.heartCard.style.transform = `translateY(${yPx}px) scale(${sc})`;
+          if (t < 1) activeRaf = requestAnimationFrame(tickRise);
+          else {
+            const s0 = performance.now(), sDur = prefersReduced ? 180 : 560;
+            function tickSettle(now2) {
+              const st = clamp((now2 - s0) / sDur, 0, 1);
+              const spring = 1 - Math.exp(-5.8 * st) * Math.cos(9 * st);
+              const fy = (restY - 38) + spring * 38;
+              const sq = Math.exp(-7 * st) * Math.sin(10 * st) * 0.04;
+              el.heartCard.style.transform = `translateY(${fy}px) scaleX(${1 + sq}) scaleY(${1 - sq})`;
+              if (st < 1) activeRaf = requestAnimationFrame(tickSettle);
+              else {
+                activeRaf = null;
+                STATE = 'REVEALED';
+                el.heartCard.style.transform = `translateY(${restY}px) scale(1)`;
+                el.heartCard.classList.add('is-floating', 'is-interactive');
+                el.heartCaption.classList.add('is-visible');
+                el.pageCanvas.classList.add('state-revealed');
+                schedule(() => el.revealFooter.classList.add('is-visible'), 420);
+              }
+            }
+            activeRaf = requestAnimationFrame(tickSettle);
+          }
+        }
+        activeRaf = requestAnimationFrame(tickRise);
+      }
+
+      el.itemHit.addEventListener('pointerdown', e => {
+        if (!ITEM_META[STATE]) return;
+        e.preventDefault();
+        if (activeRaf) { cancelAnimationFrame(activeRaf); activeRaf = null; }
+        itemDrag = true; itemId = e.pointerId; itemSY = e.clientY; itemOffset = 0;
+        el.cueUp.classList.remove('is-visible');
+        el.itemHit.setPointerCapture(e.pointerId);
+      });
+
+      el.itemHit.addEventListener('pointermove', e => {
+        if (!itemDrag || e.pointerId !== itemId || !ITEM_META[STATE]) return;
+        const meta = ITEM_META[STATE];
+        const pull = Math.max(0, itemSY - e.clientY);
+        itemOffset = pull;
+        const y = meta.peekY - pull * 1.15;
+        if (STATE === 'ITEM_HEART') {
+          meta.el.style.transform = `translateY(${y}px) scale(${0.84 + Math.min(pull, 100) * 0.0012})`;
+        } else {
+          meta.el.style.transform = `translate(-50%, ${y}px) scale(${0.92 + Math.min(pull, 100) * 0.001})`;
+        }
+        if (y <= -6) el.occlusionChamber.classList.add('is-promoted');
+
+        const threshold = STATE === 'ITEM_HEART' ? 40 : 72;
+        if (pull >= threshold) {
+          itemDrag = false;
+          try { el.itemHit.releasePointerCapture(e.pointerId); } catch (_) {}
+          if (STATE === 'ITEM_HEART') revealHeartCard();
+          else collectItemToShelf(STATE);
+        }
+      });
+
+      const releaseItem = e => {
+        if (!itemDrag || (e.pointerId !== undefined && e.pointerId !== itemId)) return;
+        itemDrag = false;
+        try { el.itemHit.releasePointerCapture(e.pointerId); } catch (_) {}
+        const meta = ITEM_META[STATE];
+        if (!meta) return;
+        const threshold = STATE === 'ITEM_HEART' ? 40 : 72;
+        if (itemOffset >= threshold) {
+          if (STATE === 'ITEM_HEART') revealHeartCard();
+          else collectItemToShelf(STATE);
+        } else {
+          el.occlusionChamber.classList.remove('is-promoted');
+          if (STATE === 'ITEM_HEART') {
+            meta.el.style.transform = `translateY(${meta.peekY}px) scale(0.84)`;
+          } else {
+            meta.el.style.transform = `translate(-50%, ${meta.peekY}px) scale(0.92)`;
+          }
+          el.cueUp.classList.add('is-visible');
+        }
+      };
+      el.itemHit.addEventListener('pointerup', releaseItem);
+      el.itemHit.addEventListener('pointercancel', releaseItem);
+
+      /* ---------------- LIGHTBOX (QR, Livro, Coelhinho & Baralho de 3 Fotos) ---------------- */
+      function openLightbox(htmlContent, hintText, opts = {}) {
+        el.lightboxContent.innerHTML = htmlContent;
+        el.lightboxHint.textContent = hintText || '';
+        el.uploadPhotosBtn.style.display = opts.showUpload ? 'inline-block' : 'none';
+        if (opts.isQR) {
+          const zCanvas = document.createElement('canvas');
+          drawPinkQR(zCanvas, qrMatrix, 8);
+          el.lightboxContent.querySelector('.qr-zoom-frame').appendChild(zCanvas);
+        }
+        el.lightboxOverlay.classList.add('is-open');
+        el.lightboxOverlay.setAttribute('aria-hidden', 'false');
+      }
+
+      function renderPhotoDeckLightbox() {
+        const cards = CUSTOM_PHOTOS.map((item, idx) => {
+          const pos = (idx - deckFrontIdx + CUSTOM_PHOTOS.length) % CUSTOM_PHOTOS.length;
+          const srcAttr = item.src ? `src="${item.src}"` : '';
+          const brokenClass = item.src ? '' : 'is-broken';
+          return `
+            <div class="deck-card" data-pos="${pos}" data-idx="${idx}">
+              ${pos === 0 ? '<div class="polaroid-washi" aria-hidden="true"></div>' : ''}
+              <div class="polaroid-img-wrap">
+                ${buildPhotoFallbackSVG(idx)}
+                <img ${srcAttr} class="${brokenClass}" alt="${item.caption}" onerror="this.classList.add('is-broken')" />
+              </div>
+              <span class="deck-card-caption">${item.caption}</span>
+            </div>
+          `;
+        }).join('');
+
+        openLightbox(
+          `<div class="photo-deck-stage" id="photoDeckStage" aria-label="Baralho de 3 fotos — toque para passar">${cards}</div>`,
+          'toque para passar as fotos',
+          { showUpload: true }
+        );
+
+        const stage = document.getElementById('photoDeckStage');
+        const cycleDeck = () => {
+          deckFrontIdx = (deckFrontIdx + 1) % CUSTOM_PHOTOS.length;
+          stage.querySelectorAll('.deck-card').forEach(card => {
+            const idx = Number(card.dataset.idx);
+            const pos = (idx - deckFrontIdx + CUSTOM_PHOTOS.length) % CUSTOM_PHOTOS.length;
+            card.dataset.pos = String(pos);
+          });
+        };
+        stage.addEventListener('click', cycleDeck);
+      }
+
+      el.uploadPhotosBtn.addEventListener('click', () => el.realPhotosInput.click());
+      el.realPhotosInput.addEventListener('change', e => {
+        const files = Array.from(e.target.files || []).slice(0, 3);
+        if (!files.length) return;
+        let loaded = 0;
+        files.forEach((file, i) => {
+          const reader = new FileReader();
+          reader.onload = ev => {
+            CUSTOM_PHOTOS[i].src = String(ev.target.result || '');
+            loaded++;
+            if (loaded === files.length) {
+              refreshPhotoInstances();
+              renderPhotoDeckLightbox();
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      el.heartCard.addEventListener('click', () => {
+        if (STATE === 'REVEALED') {
+          openLightbox('<div class="qr-zoom-frame"></div>', 'aponte a câmera e dê o play ♡', { isQR: true });
+        }
+      });
+      el.slotBook.addEventListener('click', () => {
+        if (el.slotBook.classList.contains('is-collected')) {
+          openLightbox(`<div class="keepsake-zoom-frame">${buildBookSVG()}</div>`, 'Jogos Vorazes');
+        }
+      });
+      el.slotBunny.addEventListener('click', () => {
+        if (el.slotBunny.classList.contains('is-collected')) {
+          openLightbox(`<div class="keepsake-zoom-frame">${buildBunnySVG()}</div>`, 'Sylvanian Families');
+        }
+      });
+      el.slotPhotos.addEventListener('click', () => {
+        if (el.slotPhotos.classList.contains('is-collected')) {
+          deckFrontIdx = 0;
+          renderPhotoDeckLightbox();
+        }
+      });
+
+      el.lightboxClose.addEventListener('click', () => {
+        el.lightboxOverlay.classList.remove('is-open');
+        el.lightboxOverlay.setAttribute('aria-hidden', 'true');
+      });
+      el.lightboxOverlay.addEventListener('click', e => {
+        if (e.target === el.lightboxOverlay) el.lightboxClose.click();
+      });
+
+      /* ---------------- REINICIAR EXPERIÊNCIA ---------------- */
+      function resetAll() {
+        clearTimers();
+        STATE = 'BOW';
+        bowDrag = false; lidDrag = false; itemDrag = false;
+        bowP = 0; bowDX = 0; bowDY = 0; lidX = 0; lidY = 0; itemOffset = 0;
+        el.pageCanvas.classList.remove('state-revealed');
+        el.revealFooter.classList.remove('is-visible');
+        el.lightboxOverlay.classList.remove('is-open');
+        el.particlesLayer.innerHTML = '';
+
+        [el.slotBook, el.slotBunny, el.slotPhotos].forEach(s => s.classList.remove('is-collected'));
+        [el.itemBook, el.itemBunny, el.itemPhotos].forEach(i => {
+          i.style.opacity = '0';
+          i.style.transform = 'translate(-50%, 108%) scale(0.9)';
+          i.classList.remove('is-peeking');
+        });
+
+        el.bowLayer.style.transform = '';
+        el.bowLayer.style.opacity = '1';
+        el.frontRibbon.style.transform = '';
+        el.frontRibbon.style.opacity = '1';
+        el.lidRibbonBand.style.opacity = '1';
+        updateBowSVG(0);
+        el.ribbonHit.classList.remove('is-disabled');
+
+        el.lidLayer.style.transform = '';
+        el.lidLayer.style.opacity = '1';
+        el.lidHit.classList.remove('is-active');
+        el.itemHit.classList.remove('is-active');
+
+        el.occlusionChamber.classList.remove('is-promoted');
+        el.heartCard.classList.remove('is-floating', 'is-interactive', 'is-peeking');
+        el.heartCaption.classList.remove('is-visible');
+        el.heartCard.style.opacity = '0';
+        el.heartCard.style.transform = 'translateY(112%) scale(0.76)';
+
+        el.cueUp.classList.remove('is-visible');
+        el.cueRibbon.classList.add('is-visible');
+        el.hintText.classList.remove('is-fading');
+        el.hintText.textContent = 'Puxe a pontinha da fita';
+      }
+
+      el.resetBtn.addEventListener('click', resetAll);
+    })();
+  </script>
+</body>
+</html>
